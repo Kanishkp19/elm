@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Phone Home Screen ─────────────────────────────────────────────────────────
 // App launcher grid. Real phone home-screen conventions, dark mode iOS style.
-class PhoneHomeScreen extends StatelessWidget {
+// Badge counts = unlocked-but-unviewed nodes per app (live from game state).
+class PhoneHomeScreen extends ConsumerWidget {
   const PhoneHomeScreen({super.key});
 
-  // TODO(backend): load app states + badge counts from save data
-  static const _apps = [
-    _AppIcon(label: 'Messages', icon: Icons.chat_bubble, color: Color(0xFF34C759), route: '/phone/messages', badge: 3),
-    _AppIcon(label: 'Photos', icon: Icons.photo_library, color: Color(0xFF007AFF), route: '/phone/gallery', badge: 0),
-    _AppIcon(label: 'Voice Memos', icon: Icons.mic, color: Color(0xFFFF3B30), route: '/phone/voicememo', badge: 1),
-    _AppIcon(label: 'Notes', icon: Icons.sticky_note_2, color: Color(0xFFFFCC00), route: '', badge: 0, locked: true),
-    _AppIcon(label: 'Safari', icon: Icons.language, color: Color(0xFF007AFF), route: '', badge: 0, locked: true),
-    _AppIcon(label: 'Settings', icon: Icons.settings, color: Color(0xFF8E8E93), route: '/settings', badge: 0),
-  ];
+  /// Unlocked nodes for a phone app that haven't been viewed yet.
+  int _unread(WidgetRef ref, String app) => ref
+      .watch(unlockedNodesProvider(device: 'phone', app: app))
+      .where((n) => !ref.watch(nodeViewedProvider(n.nodeId)))
+      .length;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final apps = [
+      _AppIcon(label: 'Messages', icon: Icons.chat_bubble, color: const Color(0xFF34C759), route: '/phone/messages', badge: _unread(ref, 'messages')),
+      _AppIcon(label: 'Photos', icon: Icons.photo_library, color: const Color(0xFF007AFF), route: '/phone/gallery', badge: _unread(ref, 'gallery')),
+      _AppIcon(label: 'Voice Memos', icon: Icons.mic, color: const Color(0xFFFF3B30), route: '/phone/voicememo', badge: _unread(ref, 'voicememo')),
+      const _AppIcon(label: 'Notes', icon: Icons.sticky_note_2, color: Color(0xFFFFCC00), route: '', badge: 0, locked: true),
+      const _AppIcon(label: 'Safari', icon: Icons.language, color: Color(0xFF007AFF), route: '', badge: 0, locked: true),
+      const _AppIcon(label: 'Settings', icon: Icons.settings, color: Color(0xFF8E8E93), route: '/settings', badge: 0),
+    ];
+    
     return Scaffold(
       backgroundColor: AppColors.phoneBg,
       body: Stack(
@@ -60,10 +68,10 @@ class PhoneHomeScreen extends StatelessWidget {
                       crossAxisSpacing: 16,
                       childAspectRatio: 0.75,
                     ),
-                    itemCount: _apps.length,
+                    itemCount: apps.length,
                     itemBuilder: (ctx, i) => _AppIconWidget(
-                      app: _apps[i],
-                      onTap: _apps[i].route.isEmpty ? null : () => ctx.push(_apps[i].route),
+                      app: apps[i],
+                      onTap: apps[i].route.isEmpty ? null : () => ctx.push(apps[i].route),
                     ).animate(delay: Duration(milliseconds: i * 50))
                         .fadeIn(duration: 300.ms)
                         .scale(begin: const Offset(0.7, 0.7), duration: 300.ms, curve: Curves.easeOut),

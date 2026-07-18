@@ -1,55 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Phone Messages Thread View ────────────────────────────────────────────────
-// Chat bubbles, tappable evidence phrases (pins to board), typing indicator.
-class PhoneMessagesThreadScreen extends StatefulWidget {
+// Chat bubbles come from unlocked message nodes for this thread_id. Opening
+// the thread marks nodes viewed (autosave + on-view effects fire, which may
+// unlock follow-up messages that then animate in via the typing indicator).
+class PhoneMessagesThreadScreen extends ConsumerStatefulWidget {
   const PhoneMessagesThreadScreen({super.key, required this.threadId});
   final String threadId;
 
   @override
-  State<PhoneMessagesThreadScreen> createState() => _PhoneMessagesThreadScreenState();
+  ConsumerState<PhoneMessagesThreadScreen> createState() =>
+      _PhoneMessagesThreadScreenState();
 }
 
-class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
-  // TODO(backend): load thread messages from story engine by threadId
-  late final List<_Message> _messages;
+class _PhoneMessagesThreadScreenState
+    extends ConsumerState<PhoneMessagesThreadScreen> {
   bool _showTyping = false;
   final _scrollCtrl = ScrollController();
-
-  // Evidence pins collected this session
-  final Set<String> _pinnedPhrases = {};
+  // Nodes whose view effects we've already fired this visit (avoid re-firing
+  // on every rebuild while the provider updates underneath us).
+  final Set<String> _viewedThisVisit = {};
 
   @override
   void initState() {
     super.initState();
-    _messages = _getMockMessages(widget.threadId);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markVisibleViewed());
+  }
 
-    // Simulate a new message arriving after 4 seconds (mystery thread only)
-    if (widget.threadId == 'mystery') {
-      Future.delayed(const Duration(seconds: 4), () {
-        if (mounted) {
-          setState(() => _showTyping = true);
-          Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) {
-              setState(() {
-                _showTyping = false;
-                _messages.add(const _Message(
-                  text: 'Are you still at the unit? Look inside the phone case.',
-                  isMe: false,
-                  time: 'Just now',
-                  evidencePhrase: null,
-                ));
-              });
-              _scrollToBottom();
-            }
-          });
-        }
-      });
+  /// Views every unlocked-but-unviewed node in this thread. Any node whose
+  /// effects unlock a follow-up message triggers the typing indicator first,
+  /// so new content "arrives" instead of popping in.
+  Future<void> _markVisibleViewed() async {
+    final ctrl = ref.read(gameControllerProvider.notifier);
+    final nodes = ref.read(unlockedNodesProvider(
+        device: 'phone', app: 'messages', threadId: widget.threadId));
+    var unlockedFollowUp = false;
+    for (final n in nodes) {
+      if (_viewedThisVisit.add(n.nodeId)) {
+        final newly = await ctrl.viewNode(n.nodeId);
+        unlockedFollowUp |= newly.isNotEmpty;
+      }
+    }
+    if (unlockedFollowUp && mounted) {
+      setState(() => _showTyping = true);
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        setState(() => _showTyping = false);
+        _scrollToBottom();
+        await _markVisibleViewed(); // view the newly-arrived nodes too
+      }
     }
   }
 
@@ -68,16 +74,45 @@ class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
     });
   }
 
-  void _pinPhrase(String phrase) {
+  /// Manual pinning re-views the node (idempotent) — its pin_to_board effect
+  /// is what actually lands on the board, persisted by GameController.
+  void _pinPhrase(String nodeId) {
     HapticFeedback.lightImpact();
-    setState(() => _pinnedPhrases.add(phrase));
-    // TODO(backend): call story engine to pin phrase to evidence board
-    // Show pin animation overlay
+    ref.read(gameControllerProvider.notifier).viewNode(nodeId);
+  }
+
+  /// Node ids already pinned to the evidence board (persisted).
+  Set<String> _pinnedNodeIds() {
+    if (ref.watch(gameControllerProvider).value == null) return const {};
+    return ref
+        .read(gameControllerProvider.notifier)
+        .saveRow
+        .boardPins
+        .map((p) => p.nodeId)
+        .toSet();
   }
 
   @override
   Widget build(BuildContext context) {
     final threadName = _threadDisplayName(widget.threadId);
+    final nodes = ref.watch(unlockedNodesProvider(
+        device: 'phone', app: 'messages', threadId: widget.threadId));
+    final pinned = _pinnedNodeIds();
+    final _messages = [
+      for (final n in nodes)
+        _Message(
+          text: n.content ?? '',
+          isMe: n.sender == 'me',
+          time: '',
+          evidencePhrase: n.onViewEffects.pinToBoard?.label,
+          nodeId: n.nodeId,
+        ),
+    ];
+    final _pinnedPhrases = {
+      for (final m in _messages)
+        if (m.evidencePhrase != null && pinned.contains(m.nodeId))
+          m.evidencePhrase!,
+    };
 
     return Scaffold(
       backgroundColor: AppColors.phoneBg,
@@ -146,7 +181,7 @@ class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
                 return _ChatBubble(
                   message: msg,
                   isPinned: msg.evidencePhrase != null && _pinnedPhrases.contains(msg.evidencePhrase),
-                  onPinPhrase: msg.evidencePhrase != null ? () => _pinPhrase(msg.evidencePhrase!) : null,
+                  onPinPhrase: msg.evidencePhrase != null ? () => _pinPhrase(msg.nodeId) : null,
                 ).animate(delay: Duration(milliseconds: i * 30)).fadeIn(duration: 200.ms);
               },
             ),
@@ -161,6 +196,7 @@ class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
 
   String _threadDisplayName(String id) {
     const names = {
+      'unknown_jess': 'Unknown Number',
       'mystery': 'Unknown Number',
       'ray_holt': 'Ray Holt',
       'deputy': 'Cole M.',
@@ -171,6 +207,7 @@ class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
 
   Color _avatarColor(String id) {
     const colors = {
+      'unknown_jess': Color(0xFF5856D6),
       'mystery': Color(0xFF5856D6),
       'ray_holt': Color(0xFF34C759),
       'deputy': Color(0xFF007AFF),
@@ -179,47 +216,6 @@ class _PhoneMessagesThreadScreenState extends State<PhoneMessagesThreadScreen> {
     return colors[id] ?? AppColors.accentBlue;
   }
 
-  List<_Message> _getMockMessages(String threadId) {
-    if (threadId == 'mystery') {
-      return [
-        const _Message(
-          text: "You shouldn't have opened that unit.",
-          isMe: false, time: '3 days ago', evidencePhrase: null,
-        ),
-        const _Message(
-          text: 'But since you did — keep going.',
-          isMe: false, time: '3 days ago', evidencePhrase: null,
-        ),
-        const _Message(
-          text: 'Start with the hospital records.',
-          isMe: false, time: '3 days ago',
-          evidencePhrase: 'hospital records',
-        ),
-        const _Message(text: 'Who is this?', isMe: true, time: '3 days ago', evidencePhrase: null),
-        const _Message(
-          text: "Someone who knows what Jess was getting close to. Ray Holt isn't who he says he is.",
-          isMe: false, time: '2 days ago',
-          evidencePhrase: "Ray Holt isn't who he says he is",
-        ),
-        const _Message(
-          text: 'Check the dates on the intake forms.',
-          isMe: false, time: '2 days ago', evidencePhrase: null,
-        ),
-      ];
-    }
-    if (threadId == 'ray_holt') {
-      return [
-        const _Message(text: 'I saw you asking around about me at the diner.', isMe: false, time: '2w ago', evidencePhrase: null),
-        const _Message(text: 'I was just getting coffee.', isMe: true, time: '2w ago', evidencePhrase: null),
-        const _Message(text: "Don't come by the diner again. Please.", isMe: false, time: '2w ago', evidencePhrase: "Don't come by the diner again"),
-        const _Message(text: 'I need to understand what happened to Jess.', isMe: true, time: '1w ago', evidencePhrase: null),
-        const _Message(text: "Some things are better left where they are.", isMe: false, time: '1w ago', evidencePhrase: null),
-      ];
-    }
-    return [
-      const _Message(text: 'Just checking in. You doing alright?', isMe: false, time: '2w ago', evidencePhrase: null),
-    ];
-  }
 }
 
 class _Message {
@@ -228,8 +224,9 @@ class _Message {
     required this.isMe,
     required this.time,
     required this.evidencePhrase,
+    required this.nodeId,
   });
-  final String text, time;
+  final String text, time, nodeId;
   final bool isMe;
   final String? evidencePhrase;
 }
@@ -316,7 +313,10 @@ class _ChatBubble extends StatelessWidget {
   }
 
   Widget _buildText(BuildContext context) {
-    if (message.evidencePhrase == null) {
+    // The pin label is board copy, not always a literal substring of the
+    // message — only do inline highlighting when it actually appears.
+    if (message.evidencePhrase == null ||
+        !message.text.contains(message.evidencePhrase!)) {
       return Text(message.text, style: GoogleFonts.sora(
         fontSize: 15, color: Colors.white, height: 1.4,
       ));

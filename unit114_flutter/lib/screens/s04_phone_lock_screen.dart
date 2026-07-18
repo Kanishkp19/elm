@@ -1,26 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Phone Lock Screen ─────────────────────────────────────────────────────────
 // Passcode gate. Shows notifications. First entry requires puzzle solve.
 // Subsequent entries from hub skip straight to home screen.
-class PhoneLockScreen extends StatefulWidget {
+class PhoneLockScreen extends ConsumerStatefulWidget {
   const PhoneLockScreen({super.key});
   @override
-  State<PhoneLockScreen> createState() => _PhoneLockScreenState();
+  ConsumerState<PhoneLockScreen> createState() => _PhoneLockScreenState();
 }
 
-class _PhoneLockScreenState extends State<PhoneLockScreen>
+class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
     with TickerProviderStateMixin {
-  // TODO(backend): check if already unlocked — if so, route straight to home
-  final String _correctCode = '0923'; // TODO(backend): load from story engine
+  // The tote photo carries "04-17" on its back (gameplay_design.md §"First
+  // puzzle") — the passcode is that date. Solving views the puzzle node,
+  // which sets phone_unlocked + unlocks the phone device.
+  static const String _correctCode = '0417';
+  static const String _puzzleNodeId = 'ch1_phone_locked';
   String _entered = '';
-  bool _isShaking = false;
   bool _unlocked = false;
 
   late final AnimationController _shakeCtrl;
@@ -28,15 +32,15 @@ class _PhoneLockScreenState extends State<PhoneLockScreen>
   late final AnimationController _unlockCtrl;
   late final Animation<double> _unlockFade;
 
-  // Mock notifications
-  final _notifications = const [
-    _LockNotif(sender: 'Unknown Number', preview: 'You shouldn\'t have opened that unit. But since...', time: '3 days ago'),
-    _LockNotif(sender: 'M. (investigator)', preview: 'Start with the hospital records.', time: '3 days ago'),
-  ];
-
   @override
   void initState() {
     super.initState();
+    // Already solved on a previous session → skip the puzzle entirely.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(hasFlagProvider('phone_unlocked'))) {
+        context.pushReplacement('/phone/home');
+      }
+    });
     _shakeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
     _shake = TweenSequence([
       TweenSequenceItem(tween: Tween(begin: 0.0, end: -10.0), weight: 1),
@@ -67,9 +71,13 @@ class _PhoneLockScreenState extends State<PhoneLockScreen>
 
   void _checkCode() async {
     if (_entered == _correctCode) {
-      // Unlock animation
+      // Unlock animation + persist: viewing the puzzle node sets
+      // phone_unlocked and unlocks the phone device (autosaved).
       HapticFeedback.mediumImpact();
       setState(() => _unlocked = true);
+      await ref
+          .read(gameControllerProvider.notifier)
+          .viewNode(_puzzleNodeId);
       await _unlockCtrl.forward();
       if (mounted) context.pushReplacement('/phone/home');
     } else {
@@ -113,12 +121,29 @@ class _PhoneLockScreenState extends State<PhoneLockScreen>
 
                 const SizedBox(height: 24),
 
-                // ── Notification previews ──────────────────────────────────
+                // ── Notification previews: unread unlocked messages ────────
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    children: _notifications.map((n) => _NotificationPreview(notif: n)).toList(),
-                  ),
+                  child: Consumer(builder: (_, ref, __) {
+                    final unread = ref
+                        .watch(unlockedNodesProvider(
+                            device: 'phone', app: 'messages'))
+                        .where((n) =>
+                            !ref.watch(nodeViewedProvider(n.nodeId)))
+                        .toList();
+                    return Column(
+                      children: [
+                        for (final n in unread)
+                          _NotificationPreview(
+                            notif: _LockNotif(
+                              sender: n.sender ?? 'Unknown Number',
+                              preview: n.content ?? '',
+                              time: '',
+                            ),
+                          ),
+                      ],
+                    );
+                  }),
                 ).animate().fadeIn(delay: 200.ms, duration: 500.ms).slideY(begin: 0.1),
 
                 const Spacer(),

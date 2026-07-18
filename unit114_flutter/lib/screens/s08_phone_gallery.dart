@@ -1,50 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Phone Gallery ─────────────────────────────────────────────────────────────
-// Thumbnail grid grouped by date. Full-screen viewer with metadata overlay.
-class PhoneGalleryScreen extends StatefulWidget {
+// Thumbnail grid. Photos are the unlocked `gallery` nodes; opening one marks it
+// viewed (firing any pin_to_board effect — e.g. the tote photo → passcode clue).
+class PhoneGalleryScreen extends ConsumerStatefulWidget {
   const PhoneGalleryScreen({super.key});
   @override
-  State<PhoneGalleryScreen> createState() => _PhoneGalleryScreenState();
+  ConsumerState<PhoneGalleryScreen> createState() => _PhoneGalleryScreenState();
 }
 
-class _PhoneGalleryScreenState extends State<PhoneGalleryScreen> {
+class _PhoneGalleryScreenState extends ConsumerState<PhoneGalleryScreen> {
   _Photo? _selectedPhoto;
 
-  // TODO(backend): load unlocked photos from story engine
-  static const _photos = [
-    _PhotoGroup(date: 'September 20', photos: [
-      _Photo(id: 'ph1', label: 'Storage Unit 114', meta: _PhotoMeta(
-        date: 'Sep 20, 9:14 AM', location: 'Millhaven Municipal Lot', caption: '0923 — date marked on back',
-      ), locked: false, isEvidenceKey: true),
-      _Photo(id: 'ph2', label: 'Unit interior — tote', meta: _PhotoMeta(
-        date: 'Sep 20, 9:18 AM', location: 'Millhaven Municipal Lot', caption: null,
-      ), locked: false, isEvidenceKey: false),
-      _Photo(id: 'ph3', label: 'Notebook cover', meta: _PhotoMeta(
-        date: 'Sep 20, 9:22 AM', location: 'Millhaven Municipal Lot', caption: null,
-      ), locked: false, isEvidenceKey: false),
-    ]),
-    _PhotoGroup(date: 'September 14', photos: [
-      _Photo(id: 'ph4', label: 'Ray Holt — diner exterior', meta: _PhotoMeta(
-        date: 'Sep 14, 11:43 PM', location: 'Main St, Millhaven', caption: null,
-      ), locked: false, isEvidenceKey: false),
-      _Photo(id: 'ph5', label: 'Canal — Low Row', meta: _PhotoMeta(
-        date: 'Sep 14, 11:58 PM', location: 'Low Row Canal, Millhaven', caption: null,
-      ), locked: false, isEvidenceKey: false),
-    ]),
-    _PhotoGroup(date: 'August–September', photos: [
-      _Photo(id: 'ph6', label: 'Locked — requires investigation', meta: null, locked: true, isEvidenceKey: false),
-      _Photo(id: 'ph7', label: 'Locked — requires investigation', meta: null, locked: true, isEvidenceKey: false),
-      _Photo(id: 'ph8', label: 'Locked — requires investigation', meta: null, locked: true, isEvidenceKey: false),
-    ]),
-  ];
+  void _open(_Photo p) {
+    ref.read(gameControllerProvider.notifier).viewNode(p.id);
+    setState(() => _selectedPhoto = p);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final nodes = ref.watch(unlockedNodesProvider(device: 'phone', app: 'gallery'));
+    // Single "Evidence" group for the slice; the story JSON carries no date
+    // grouping, so we don't invent one. // ponytail: one group until JSON has dates
+    final _photos = [
+      _PhotoGroup(
+        date: 'Evidence',
+        photos: [
+          for (final n in nodes)
+            _Photo(
+              id: n.nodeId,
+              label: n.content ?? 'Photo',
+              meta: _PhotoMeta(
+                date: '', location: '',
+                caption: n.onViewEffects.pinToBoard?.label,
+              ),
+              locked: false,
+              isEvidenceKey: n.onViewEffects.pinToBoard != null,
+            ),
+        ],
+      ),
+    ];
     if (_selectedPhoto != null) {
       return _PhotoViewer(
         photo: _selectedPhoto!,
@@ -98,9 +99,7 @@ class _PhoneGalleryScreenState extends State<PhoneGalleryScreen> {
                       itemCount: group.photos.length,
                       itemBuilder: (ctx2, pi) => _ThumbnailCell(
                         photo: group.photos[pi],
-                        onTap: group.photos[pi].locked ? null : () {
-                          setState(() => _selectedPhoto = group.photos[pi]);
-                        },
+                        onTap: group.photos[pi].locked ? null : () => _open(group.photos[pi]),
                       ).animate(delay: Duration(milliseconds: pi * 40)).fadeIn(duration: 250.ms),
                     ),
                   ],

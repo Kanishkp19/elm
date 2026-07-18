@@ -1,48 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 import 'dart:math' as math;
 
 // ── Phone Voice Memo App ──────────────────────────────────────────────────────
-// List of recordings + player with waveform visualization.
-// Audio-reconstruction puzzle: waveform becomes draggable segments.
-class PhoneVoiceMemoScreen extends StatefulWidget {
+// Recordings are the unlocked `voicememo` audio nodes; a node marked as a
+// puzzle drives the reconstruction UI (Group 5). Selecting a memo marks it
+// viewed (autosave + board pin).
+class PhoneVoiceMemoScreen extends ConsumerStatefulWidget {
   const PhoneVoiceMemoScreen({super.key});
   @override
-  State<PhoneVoiceMemoScreen> createState() => _PhoneVoiceMemoScreenState();
+  ConsumerState<PhoneVoiceMemoScreen> createState() => _PhoneVoiceMemoScreenState();
 }
 
-class _PhoneVoiceMemoScreenState extends State<PhoneVoiceMemoScreen> {
+class _PhoneVoiceMemoScreenState extends ConsumerState<PhoneVoiceMemoScreen> {
   _Memo? _activeMemo;
 
-  static const _memos = [
-    _Memo(
-      id: 'm1', label: 'Interview — Mill Worker (anon)',
-      duration: '4:17', date: 'Sep 18',
-      isPuzzle: false, isLocked: false,
-      transcript: '"We all knew Danny didn\'t go in that water. Some of us just got real good at not saying so."',
-    ),
-    _Memo(
-      id: 'm2', label: 'Canal — ambient recording',
-      duration: '12:03', date: 'Sep 14',
-      isPuzzle: false, isLocked: false, transcript: null,
-    ),
-    _Memo(
-      id: 'm3', label: '[RECONSTRUCTION REQUIRED]',
-      duration: '2:41', date: 'Sep 10',
-      isPuzzle: true, isLocked: false, transcript: null,
-    ),
-    _Memo(
-      id: 'm4', label: 'Locked recording',
-      duration: '--:--', date: '--',
-      isPuzzle: false, isLocked: true, transcript: null,
-    ),
-  ];
+  void _select(_Memo m) {
+    ref.read(gameControllerProvider.notifier).viewNode(m.id);
+    setState(() => _activeMemo = m);
+  }
+
+  List<_Memo> _memos(List<StoryNode> nodes) => [
+        for (final n in nodes)
+          _Memo(
+            id: n.nodeId,
+            label: n.content ?? 'Recording',
+            duration: '', date: '',
+            isPuzzle: n.type == NodeType.puzzle,
+            isLocked: false,
+            transcript: n.type == NodeType.puzzle ? null : n.content,
+          ),
+      ];
 
   @override
   Widget build(BuildContext context) {
+    final _memos = this._memos(
+        ref.watch(unlockedNodesProvider(device: 'phone', app: 'voicememo')));
     return Scaffold(
       backgroundColor: AppColors.phoneBg,
       body: Column(
@@ -74,7 +73,7 @@ class _PhoneVoiceMemoScreenState extends State<PhoneVoiceMemoScreen> {
               duration: const Duration(milliseconds: 280),
               child: _activeMemo != null
                   ? _PlayerView(memo: _activeMemo!, onBack: () => setState(() => _activeMemo = null))
-                  : _ListView(memos: _memos, onSelect: (m) => setState(() => _activeMemo = m)),
+                  : _ListView(memos: _memos, onSelect: _select),
             ),
           ),
         ],

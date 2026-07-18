@@ -1,65 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Phone Messages Thread List ────────────────────────────────────────────────
-class PhoneMessagesListScreen extends StatelessWidget {
+// Threads are derived from unlocked message nodes grouped by thread_id.
+// Threads with no unlocked nodes yet render as locked teaser rows.
+class PhoneMessagesListScreen extends ConsumerWidget {
   const PhoneMessagesListScreen({super.key});
 
-  // TODO(backend): load thread list with unlock state from story engine
-  static const _threads = [
-    _Thread(
-      id: 'mystery',
-      name: 'Unknown Number',
-      resolvedName: null,
-      preview: "You shouldn't have opened that unit. But since you did...",
-      time: '3d ago',
-      unread: 2,
-      locked: false,
-    ),
-    _Thread(
-      id: 'ray_holt',
-      name: 'Unknown',
-      resolvedName: 'Ray Holt',
-      preview: "Don't come by the diner again. Please.",
-      time: '1w ago',
-      unread: 0,
-      locked: false,
-    ),
-    _Thread(
-      id: 'deputy',
-      name: 'Cole M.',
-      resolvedName: null,
-      preview: 'Just checking in. You doing alright?',
-      time: '2w ago',
-      unread: 0,
-      locked: false,
-    ),
-    _Thread(
-      id: 'editor',
-      name: 'P. Winters (Editor)',
-      resolvedName: null,
-      preview: 'Jess, I need the draft by Friday or the slot—',
-      time: '3w ago',
-      unread: 0,
-      locked: true,
-    ),
-    _Thread(
-      id: 'hidden',
-      name: '??',
-      resolvedName: null,
-      preview: 'Requires further investigation',
-      time: '',
-      unread: 0,
-      locked: true,
-    ),
-  ];
+  /// Display metadata per thread_id (presentation-only; the story JSON keys
+  /// messages by thread_id and sender, not display names).
+  static const _threadMeta = <String, ({String name, String? resolvedName})>{
+    'unknown_jess': (name: 'Unknown Number', resolvedName: null),
+    'ray_holt': (name: 'Unknown', resolvedName: 'Ray Holt'),
+    'deputy': (name: 'Cole M.', resolvedName: null),
+    'editor': (name: 'P. Winters (Editor)', resolvedName: null),
+  };
+
+  List<_Thread> _buildThreads(WidgetRef ref) {
+    final nodes = ref.watch(unlockedNodesProvider(device: 'phone', app: 'messages'));
+    final byThread = <String, List<dynamic>>{};
+    for (final n in nodes) {
+      byThread.putIfAbsent(n.threadId ?? 'unknown', () => []).add(n);
+    }
+    final threads = <_Thread>[];
+    for (final id in _threadMeta.keys) {
+      final meta = _threadMeta[id]!;
+      final msgs = byThread[id];
+      if (msgs == null) {
+        threads.add(_Thread(
+          id: id, name: '??', resolvedName: null,
+          preview: 'Requires further investigation',
+          time: '', unread: 0, locked: true,
+        ));
+        continue;
+      }
+      final unread = msgs
+          .where((n) => !ref.watch(nodeViewedProvider(n.nodeId as String)))
+          .length;
+      threads.add(_Thread(
+        id: id,
+        name: meta.name,
+        resolvedName: meta.resolvedName,
+        preview: (msgs.last.content as String?) ?? '',
+        time: '3d ago',
+        unread: unread,
+        locked: false,
+      ));
+    }
+    // Unlocked rows first, keeping authored order within each group.
+    threads.sort((a, b) => (a.locked ? 1 : 0) - (b.locked ? 1 : 0));
+    return threads;
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final _threads = _buildThreads(ref);
     return Scaffold(
       backgroundColor: AppColors.phoneBg,
       body: Column(
