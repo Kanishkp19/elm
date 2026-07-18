@@ -9,10 +9,12 @@ import 'story_node.dart';
 class StoryLoader {
   const StoryLoader();
 
-  /// Chapter files included in the current vertical slice (Ch1-2 only).
+  /// Chapter files shipped in the current build (Ch1-4; 5-10 pending).
   static const chapterAssets = <String>[
     'assets/story_data/chapter_01.json',
     'assets/story_data/chapter_02.json',
+    'assets/story_data/chapter_03.json',
+    'assets/story_data/chapter_04.json',
   ];
 
   Future<List<StoryNode>> loadNodes(List<String> assetPaths) async {

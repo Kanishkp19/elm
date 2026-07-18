@@ -1,0 +1,162 @@
+[
+  {
+    "node_id": "ch4_browser_intro",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 4,
+    "content": "Jess's browser history is still logged in. Four searches, reverse chronological.",
+    "unlock_condition": { "requires_flags": ["ch3_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch4_started"],
+      "unlock_nodes": [
+        "ch4_search_runoff", "ch4_search_mill_closure",
+        "ch4_search_drowning", "ch4_search_cancer_cluster"
+      ]
+    }
+  },
+  {
+    "node_id": "ch4_search_runoff",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 4,
+    "content": "Search: 'paper mill runoff contamination symptoms'. A public health forum thread, three posts, un-attributed — unexplained rashes and one leukemia case on 'the three streets closest to the canal', dated eight months ago. No responses from anyone official.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_runoff_thread"]
+    }
+  },
+  {
+    "node_id": "ch4_search_mill_closure",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 4,
+    "content": "Search: 'Millhaven Grant family mill closure 1998'. A scanned local newspaper clipping: mill closure announced as 'voluntary restructuring'. A photo of a young Ellen Grant shaking hands with a state official.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_mill_closure_clipping"],
+      "pin_to_board": {
+        "label": "Ellen Grant — mill closure photo, 1998",
+        "connects_to": []
+      }
+    }
+  },
+  {
+    "node_id": "ch4_search_drowning",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 4,
+    "content": "Search: 'Danny Marsh canal drowning 2006' — flagged, visited eleven times. Archived article: 'Search called off after nine days. Sheriff's office confirms accidental drowning consistent with the canal's known undertow. Memorial service Sunday.' Sidebar: the county's missing-person composite, physical identifiers including a handwriting sample from school records.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_drowning_article", "has_marsh_handwriting_sample"],
+      "pin_to_board": {
+        "label": "Danny Marsh (declared drowned, 2006)",
+        "connects_to": ["ch3_cutscene_diner"]
+      }
+    }
+  },
+  {
+    "node_id": "ch4_search_cancer_cluster",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 4,
+    "content": "Search: 'low row cancer cluster'. A dead search — zero results. Timestamped the same night as the forum thread.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_dead_search"]
+    }
+  },
+  {
+    "node_id": "ch4_article_draft",
+    "type": "document",
+    "device": "laptop",
+    "app": "desktop",
+    "chapter": 4,
+    "content": "Mid-draft, visibly unfinished, bracketed editorial notes still in the text: 'Millhaven doesn't talk about the canal. Not really. Ask anyone under forty and they'll tell you a drowning happened there once, a sad story, old news. Ask anyone who's lived on Birch or Alder or Sumner Street for more than fifteen years [NEED: confirm w/ county records] and the story gets quieter, not louder. Nobody wants to be the one who says it out loud first. What actually happened to Danny Marsh depends entirely on who you ask, and I think I finally know why—' It cuts off exactly there.",
+    "unlock_condition": {
+      "requires_flags": ["saw_runoff_thread", "saw_drowning_article"]
+    },
+    "on_view_effects": {
+      "set_flags": ["read_article_draft"],
+      "unlock_nodes": ["ch4_clip_corrupted"]
+    }
+  },
+  {
+    "node_id": "ch4_clip_millworker",
+    "type": "document",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 4,
+    "content": "interview_millworker_01.mp4 — playable. An older man, unnamed on screen: 'We all knew Danny didn't go in that water. Some of us just got real good at not saying so.' Cuts abruptly — Jess's voice off-camera: 'Can you say that again, on the record, with your—' Clip ends.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_millworker_clip"],
+      "pin_to_board": {
+        "label": "Mill worker: 'Danny didn't go in that water'",
+        "connects_to": ["ch4_search_drowning"]
+      }
+    }
+  },
+  {
+    "node_id": "ch4_clip_flyer",
+    "type": "document",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 4,
+    "content": "bulletin_board_flyer.mp4 — playable, 8 seconds. A static shot of the same missing-person flyer from the diner, held slightly too long, like she was thinking about something while filming it.",
+    "unlock_condition": {
+      "requires_flags": ["ch4_started", "saw_missing_flyer"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_flyer_clip"]
+    }
+  },
+  {
+    "node_id": "ch4_clip_canal",
+    "type": "document",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 4,
+    "content": "canal_bwalk.mp4 — playable, ambient, no dialogue. Footage of the canal trailhead at dusk.",
+    "unlock_condition": { "requires_flags": ["ch4_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_canal_clip"]
+    }
+  },
+  {
+    "node_id": "ch4_clip_corrupted",
+    "type": "document",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 4,
+    "content": "UNTITLED_07.mp4 — corrupted. Playback shows a glitch-pattern placeholder: 'File cannot be read. Recovery may require matching source metadata.'",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch4_article_draft"]
+    },
+    "on_view_effects": {
+      "set_flags": ["found_corrupted_clip"],
+      "pin_to_board": {
+        "label": "UNTITLED_07.mp4 — corrupted, unrecoverable (for now)",
+        "connects_to": ["ch4_article_draft"]
+      }
+    }
+  },
+  {
+    "node_id": "ch4_cutscene_flashback",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 4,
+    "content": "Old-news-footage style: a search party at the canal, twenty years ago, volunteers in orange vests, a young sheriff giving a brief statement. Freeze-frame on the memorial service — folding chairs, a photo of teenage Danny Marsh on an easel, a crowd, and — barely visible at the edge of frame, unremarked upon — a teenage Ellen Grant, not crying, watching the water.",
+    "unlock_condition": {
+      "requires_flags": ["saw_millworker_clip", "read_article_draft", "found_corrupted_clip"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_memorial_flashback", "ch4_complete"]
+    }
+  }
+]
