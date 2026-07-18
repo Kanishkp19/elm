@@ -1,0 +1,139 @@
+[
+  {
+    "node_id": "ch3_watch_intro",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Jess's smartwatch, found in the duffel's side pocket. The GPS history syncs: six pins across two weeks.",
+    "unlock_condition": { "requires_flags": ["ch2_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch3_started"],
+      "unlock_devices": ["watch"],
+      "unlock_nodes": [
+        "ch3_gps_pin_01", "ch3_gps_pin_02", "ch3_gps_pin_03",
+        "ch3_gps_pin_04", "ch3_gps_pin_05", "ch3_gps_pin_06"
+      ]
+    }
+  },
+  {
+    "node_id": "ch3_gps_pin_01",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 1 — Day 1, 9:47 PM–11:52 PM. Parked outside Fenn's Diner, Millhaven Rd. No notes attached.",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch3_gps_pin_02",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 2 — Day 3, 9:31 PM–12:04 AM. Same location. A single logged voice-memo timestamp links to the phone's Voice Memo app.",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_pin2_memo_link"],
+      "unlock_nodes": ["ch3_voice_memo_stakeout"]
+    }
+  },
+  {
+    "node_id": "ch3_gps_pin_03",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 3 — Day 3, 11:58 PM. FLAGGED: heart rate spike, 61bpm → 134bpm over 90 seconds. No message, no note. 'No linked content found.'",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_hr_spike"],
+      "pin_to_board": {
+        "label": "Unexplained spike — Day 3, 11:58 PM",
+        "connects_to": []
+      }
+    }
+  },
+  {
+    "node_id": "ch3_gps_pin_04",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 4 — Day 6, 8:15 PM–10:40 PM. Same location.",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch3_gps_pin_05",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 5 — Day 9, 9:02 PM–1:15 AM. Same location, longest session.",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch3_gps_pin_06",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 3,
+    "content": "Pin 6 — Day 11. The canal trailhead, once, briefly — 14 minutes. No return visit logged after.",
+    "unlock_condition": {
+      "requires_flags": ["ch3_started"],
+      "requires_devices": ["watch"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_canal_pin"]
+    }
+  },
+  {
+    "node_id": "ch3_voice_memo_stakeout",
+    "type": "audio",
+    "device": "phone",
+    "app": "voicememo",
+    "chapter": 3,
+    "content": "Okay. Day three. He closes at eleven, stays till almost midnight doing the till by himself every night, alone, lights half off. That's — normal, maybe. Small business owner stuff. But he checked the parking lot three times tonight before he even started counting the drawer. That's not normal. That's someone who's done this before. Checked for someone before.",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch3_gps_pin_02"]
+    },
+    "on_view_effects": {
+      "set_flags": ["heard_stakeout_memo"]
+    }
+  },
+  {
+    "node_id": "ch3_cutscene_diner",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 3,
+    "content": "Fenn's Diner, in person. Ray Holt refills Sam's cup without being asked, easy small talk. By the door: a faded, laminated flyer, decades old — MISSING: DANNY MARSH, AGE 16. Sam's phone buzzes: a photo Jess took of the same flyer, timestamped three weeks ago. Sam looks up. Ray is watching them look at the board. He doesn't stop smiling.",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch3_gps_pin_03", "ch3_voice_memo_stakeout"]
+    },
+    "on_view_effects": {
+      "set_flags": ["visited_diner", "saw_missing_flyer", "ch3_complete"],
+      "pin_to_board": {
+        "label": "Ray Holt — Fenn's Diner (surveillance target)",
+        "connects_to": []
+      }
+    }
+  }
+]
