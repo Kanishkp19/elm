@@ -1,0 +1,85 @@
+[
+  {
+    "node_id": "ch2_laptop_intro",
+    "type": "document",
+    "device": "laptop",
+    "app": "desktop",
+    "chapter": 2,
+    "content": "Jess's MacBook. The email client is already open.",
+    "unlock_condition": { "requires_flags": ["ch1_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch2_started"],
+      "unlock_devices": ["laptop"],
+      "unlock_nodes": ["ch2_email_records", "ch2_email_source_r"]
+    }
+  },
+  {
+    "node_id": "ch2_email_records",
+    "type": "document",
+    "device": "laptop",
+    "app": "email",
+    "thread_id": "hospital_records",
+    "sender": "jess_cole",
+    "content": "Records request — St. Alban's billing summary. Attachment is half-redacted; codes don't resolve on their own.",
+    "unlock_condition": {
+      "requires_flags": ["ch2_started"],
+      "requires_devices": ["laptop"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_redacted_pdf"],
+      "unlock_nodes": ["ch2_puzzle_redaction"]
+    }
+  },
+  {
+    "node_id": "ch2_email_source_r",
+    "type": "document",
+    "device": "laptop",
+    "app": "email",
+    "thread_id": "source_r",
+    "sender": "jess_cole",
+    "content": "A thread with a source Jess calls 'R.' A phone number is quoted in the signature.",
+    "unlock_condition": {
+      "requires_flags": ["ch2_started"],
+      "requires_devices": ["laptop"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_source_r_number"],
+      "pin_to_board": {
+        "label": "Source 'R.' — phone number in email signature",
+        "connects_to": ["ch1_jess_thread_msg_01"]
+      }
+    }
+  },
+  {
+    "node_id": "ch2_puzzle_redaction",
+    "type": "puzzle",
+    "device": "laptop",
+    "app": "email",
+    "content": "Match the redacted billing codes against the legend found in a different email.",
+    "unlock_condition": {
+      "requires_flags": ["saw_redacted_pdf", "saw_source_r_number"]
+    },
+    "on_view_effects": {
+      "set_flags": ["redaction_solved"],
+      "unlock_nodes": ["ch2_r_resolves"]
+    }
+  },
+  {
+    "node_id": "ch2_r_resolves",
+    "type": "board_update",
+    "device": "phone",
+    "app": "messages",
+    "thread_id": "unknown_jess",
+    "content": "Cross-referencing the 'R.' number against the phone's contacts resolves it to a name: Ray Holt.",
+    "unlock_condition": {
+      "requires_flags": ["redaction_solved", "saw_source_r_number"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ray_holt_identified", "ch2_complete"],
+      "pin_to_board": {
+        "label": "'R.' = Ray Holt",
+        "connects_to": ["ch2_email_source_r"]
+      }
+    }
+  }
+]

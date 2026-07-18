@@ -1,0 +1,14 @@
+# build_runner config. Generators run in dependency order automatically;
+# this file only pins options we care about.
+targets:
+  $default:
+    builders:
+      # freezed emits union/data classes; keep generated files next to source.
+      freezed:
+        options:
+          # Treat all classes as immutable by default.
+          copy_with: true
+      json_serializable:
+        options:
+          explicit_to_json: true
+          field_rename: snake  # story JSON uses snake_case (node_id, unlock_condition)

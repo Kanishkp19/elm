@@ -1,0 +1,61 @@
+[
+  {
+    "node_id": "ch1_intro_cutscene",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 1,
+    "content": "Auction hall. A gavel. Unit 114 rolls open on a plastic tote and a duffel bag. Sam unzips it. A phone lights up.",
+    "on_view_effects": {
+      "set_flags": ["ch1_started"],
+      "unlock_nodes": ["ch1_tote_photo", "ch1_phone_locked"]
+    }
+  },
+  {
+    "node_id": "ch1_tote_photo",
+    "type": "photo",
+    "device": "phone",
+    "app": "gallery",
+    "content": "A printed photo. On the back, a handwritten date: 04-17.",
+    "unlock_condition": { "requires_flags": ["ch1_started"] },
+    "on_view_effects": {
+      "set_flags": ["saw_passcode_clue"],
+      "pin_to_board": {
+        "label": "Printed photo — date 04-17 on back",
+        "connects_to": ["ch1_phone_locked"]
+      }
+    }
+  },
+  {
+    "node_id": "ch1_phone_locked",
+    "type": "puzzle",
+    "device": "phone",
+    "app": "lock",
+    "content": "Jess Cole's phone. 4-digit passcode.",
+    "unlock_condition": { "requires_flags": ["ch1_started"] },
+    "on_view_effects": {
+      "set_flags": ["phone_unlocked"],
+      "unlock_devices": ["phone"],
+      "unlock_nodes": ["ch1_jess_thread_msg_01"]
+    }
+  },
+  {
+    "node_id": "ch1_jess_thread_msg_01",
+    "type": "message",
+    "device": "phone",
+    "app": "messages",
+    "thread_id": "unknown_jess",
+    "sender": "unknown",
+    "content": "You shouldn't have opened that unit. But since you did — keep going. Start with the hospital records.",
+    "unlock_condition": {
+      "requires_flags": ["phone_unlocked"],
+      "requires_devices": ["phone"]
+    },
+    "on_view_effects": {
+      "set_flags": ["got_first_text", "ch1_complete"],
+      "pin_to_board": {
+        "label": "Anonymous text: 'Start with the hospital records'",
+        "connects_to": []
+      }
+    }
+  }
+]

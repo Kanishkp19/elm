@@ -1,0 +1,49 @@
+name: unit114
+description: Unit 114 — A Multi-Device Mystery Thriller
+
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  flutter_animate: ^4.5.0
+  go_router: ^14.2.0
+  # State management (Riverpod 3.x + codegen)
+  flutter_riverpod: any
+  riverpod_annotation: any
+  # Local persistence (isar_community: maintained fork of abandoned isar)
+  isar_community: any
+  isar_community_flutter_libs: any
+  # Runtime dep: generated *.g.dart imports json_annotation, so it belongs here.
+  json_annotation: ^4.9.0
+  path_provider: any
+  # Pin the macOS/iOS impl below 2.5.0: 2.5.0+ pulls objective_c, whose native
+  # build hook breaks build_runner's AOT script compile on Dart 3.10.
+  path_provider_foundation: '<2.5.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # Code generation. Versions pinned so all generators share one analyzer
+  # window: isar_community_generator caps analyzer <11, so riverpod_generator
+  # stays on 4.0.3 (analyzer ^9) not 4.0.4 (analyzer ^12), and json_serializable
+  # floats to whatever the solver finds in-window.
+  # <2.15: 2.15+ AOT-compiles the build script via `dart compile`, which fails
+  # on path_provider_foundation's transitive objective_c native build hook.
+  build_runner: '>=2.4.0 <2.15.0'
+  riverpod_generator: any
+  freezed: any
+  freezed_annotation: any
+  json_serializable: any
+  isar_community_generator: any
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/story_data/
