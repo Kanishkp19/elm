@@ -36,11 +36,16 @@ class _MainMenuScreenState extends State<MainMenuScreen>
           SafeArea(
             child: Column(
               children: [
-                const SizedBox(height: 40),
+                const SizedBox(height: 24),
 
-                // ── Title area ──────────────────────────────────────────────
-                _TitleSection(hasSave: hasSave, saveProgress: saveProgress)
-                    .animate().fadeIn(duration: 800.ms).slideY(begin: -0.1, end: 0),
+                // ── Title area (shrinks on short viewports instead of
+                // overflowing) ───────────────────────────────────────────────
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _TitleSection(hasSave: hasSave, saveProgress: saveProgress),
+                  ),
+                ).animate().fadeIn(duration: 800.ms).slideY(begin: -0.1, end: 0),
 
                 const Spacer(),
 
