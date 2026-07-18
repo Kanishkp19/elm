@@ -1,29 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 
 // ── Laptop Desktop ─────────────────────────────────────────────────────────────
-// macOS-style dark desktop. Icons along left edge. Double-tap to open.
-class LaptopDesktopScreen extends StatefulWidget {
+// macOS-style dark desktop. Opening it marks the laptop intro node viewed; the
+// Mail icon's "new" dot reflects unread unlocked email nodes.
+class LaptopDesktopScreen extends ConsumerStatefulWidget {
   const LaptopDesktopScreen({super.key});
   @override
-  State<LaptopDesktopScreen> createState() => _LaptopDesktopScreenState();
+  ConsumerState<LaptopDesktopScreen> createState() => _LaptopDesktopScreenState();
 }
 
-class _LaptopDesktopScreenState extends State<LaptopDesktopScreen> {
-  final List<_DesktopIcon> _icons = [
-    _DesktopIcon(label: 'Mail', icon: Icons.mail_outline, color: const Color(0xFF007AFF), route: '/laptop/email', locked: false, hasNew: true),
-    _DesktopIcon(label: 'Safari', icon: Icons.language, color: const Color(0xFF34C759), route: '/laptop/browser', locked: false, hasNew: false),
-    _DesktopIcon(label: 'Video Project', icon: Icons.video_collection_outlined, color: const Color(0xFFFF9500), route: '/laptop/video', locked: false, hasNew: false),
-    _DesktopIcon(label: 'Locked Folder', icon: Icons.folder_outlined, color: const Color(0xFF8E8E93), route: '', locked: true, hasNew: false),
-  ];
+class _LaptopDesktopScreenState extends ConsumerState<LaptopDesktopScreen> {
+  static const _introNodeId = 'ch2_laptop_intro';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(gameControllerProvider.notifier).viewNode(_introNodeId));
+  }
 
   String? _pendingOpen; // Icon being double-tapped
 
   @override
   Widget build(BuildContext context) {
+    final unreadMail = ref
+        .watch(unlockedNodesProvider(device: 'laptop', app: 'email'))
+        .any((n) => !ref.watch(nodeViewedProvider(n.nodeId)));
+    final _icons = <_DesktopIcon>[
+      _DesktopIcon(label: 'Mail', icon: Icons.mail_outline, color: const Color(0xFF007AFF), route: '/laptop/email', locked: false, hasNew: unreadMail),
+      _DesktopIcon(label: 'Safari', icon: Icons.language, color: const Color(0xFF34C759), route: '/laptop/browser', locked: false, hasNew: false),
+      _DesktopIcon(label: 'Video Project', icon: Icons.video_collection_outlined, color: const Color(0xFFFF9500), route: '/laptop/video', locked: false, hasNew: false),
+      _DesktopIcon(label: 'Locked Folder', icon: Icons.folder_outlined, color: const Color(0xFF8E8E93), route: '', locked: true, hasNew: false),
+    ];
     return Scaffold(
       backgroundColor: AppColors.laptopBg,
       body: Stack(

@@ -1,114 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shared_widgets.dart';
 
 // ── Laptop Email Client ────────────────────────────────────────────────────────
-// Inbox list → reading view → document viewer (overlay).
-class LaptopEmailScreen extends StatefulWidget {
+// Inbox = unlocked `email` nodes. Node content is the body; a presentation map
+// supplies mail chrome (from/subject/attachment) the story schema doesn't carry.
+// Opening an email marks its node viewed (autosave + any board pin).
+class LaptopEmailScreen extends ConsumerStatefulWidget {
   const LaptopEmailScreen({super.key});
   @override
-  State<LaptopEmailScreen> createState() => _LaptopEmailScreenState();
+  ConsumerState<LaptopEmailScreen> createState() => _LaptopEmailScreenState();
 }
 
-class _LaptopEmailScreenState extends State<LaptopEmailScreen> {
+/// Mail chrome per node_id (subject/sender/attachment) — the story JSON keys
+/// on node_id + content only, so display metadata lives here (like s06).
+const _mailMeta = <String, ({String from, String fromName, String subject, String? attachment})>{
+  'ch2_email_records': (
+    from: 'records@millhaven-county.gov',
+    fromName: 'County Records Dept.',
+    subject: 'Re: Records Request — Marsh, D. (1999-2003)',
+    attachment: 'billing_summary_1999-2003.pdf',
+  ),
+  'ch2_email_source_r': (
+    from: 'r.source@encrypted.net',
+    fromName: 'R.',
+    subject: 'Do not call this number again',
+    attachment: null,
+  ),
+  'ch2_puzzle_redaction': (
+    from: 'records@millhaven-county.gov',
+    fromName: 'County Records Dept.',
+    subject: 'Redacted billing codes — match against legend',
+    attachment: 'billing_summary_redacted.pdf',
+  ),
+};
+
+class _LaptopEmailScreenState extends ConsumerState<LaptopEmailScreen> {
   _Email? _selectedEmail;
   _Attachment? _openAttachment;
 
-  // TODO(backend): load emails from story engine
-  static const _emails = [
-    _Email(
-      id: 'e1',
-      from: 'records@millhaven-county.gov',
-      fromName: 'County Records Dept.',
-      subject: 'Re: Records Request — Marsh, D. (1999-2003)',
-      preview: 'Pursuant to your FOI request dated Aug 14, please find the attached...',
-      time: 'Sep 18, 11:22 AM',
-      body: '''Dear Ms. Cole,
+  List<_Email> _emailsFrom(List<StoryNode> nodes, Set<String> viewed) => [
+        for (final n in nodes)
+          if (_mailMeta[n.nodeId] case final m?)
+            _Email(
+              id: n.nodeId,
+              from: m.from,
+              fromName: m.fromName,
+              subject: m.subject,
+              preview: (n.content ?? '').length > 80
+                  ? '${n.content!.substring(0, 80)}…'
+                  : (n.content ?? ''),
+              time: '',
+              body: n.content ?? '',
+              attachments: [
+                if (m.attachment != null)
+                  _Attachment(
+                    name: m.attachment!,
+                    isPuzzle: n.type == NodeType.puzzle,
+                    type: 'PDF',
+                  ),
+              ],
+              isRead: viewed.contains(n.nodeId),
+              locked: false,
+            ),
+      ];
 
-Pursuant to your Freedom of Information request dated August 14th, please find the attached summary of medical billing records for the period 1999–2003 relating to the Low Row area.
-
-Please note that certain fields have been redacted under section 14(c) of the County Records Act.
-
-If you require further assistance or wish to appeal a redaction, please contact this office directly.
-
-Regards,
-County Records Department
-Millhaven''',
-      attachments: [_Attachment(name: 'billing_summary_1999-2003.pdf', isPuzzle: true, type: 'PDF')],
-      isRead: false, locked: false,
-    ),
-    _Email(
-      id: 'e2',
-      from: 'r.source@encrypted.net',
-      fromName: 'R.',
-      subject: 'Do not call this number again',
-      preview: "I told you what I know. That's all I can give you. If you push on this—",
-      time: 'Sep 15, 2:17 AM',
-      body: '''I told you what I know. That\'s all I can give you.
-
-If you push on this Grant angle, things get complicated for both of us.
-
-The name you\'re looking for is in the report. Look at who signed off on the remediation, not who filed it.
-
-Don\'t contact me again through this address.
-
-— R.''',
-      attachments: [],
-      isRead: false, locked: false,
-    ),
-    _Email(
-      id: 'e3',
-      from: 'p.winters@northwestjournal.com',
-      fromName: 'P. Winters (Editor)',
-      subject: 'RE: RE: RE: Low Row story — timeline update',
-      preview: 'Jess, I\'ve pushed the slot to October but I need something by the—',
-      time: 'Sep 11, 9:03 AM',
-      body: '''Jess,
-
-I've pushed the slot to October but I genuinely need SOMETHING by the end of this month or we lose it.
-
-I know you're close. I trust the instinct. But I can't hold space for a story I can't describe to my editor board.
-
-Even a rough outline of what you have — who, what, when — would help me make the case.
-
-Call me.
-
-Paul''',
-      attachments: [],
-      isRead: true, locked: false,
-    ),
-    _Email(
-      id: 'e4',
-      from: 'hospital.records@millhaven-med.org',
-      fromName: 'Millhaven Medical Centre',
-      subject: 'PATIENT INTAKE — Holt, R. — ATTACHED',
-      preview: 'Please find attached the patient intake form as requested under...',
-      time: 'Sep 9, 3:44 PM',
-      body: '''Please find attached the patient intake form for the individual listed as Raymond Holt, as requested under your records appeal.
-
-Please note the DOB field for cross-reference purposes.
-
-This document is provided for investigative purposes only.''',
-      attachments: [_Attachment(name: 'intake_Holt_R.pdf', isPuzzle: true, type: 'PDF')],
-      isRead: false, locked: false,
-    ),
-    _Email(
-      id: 'e5',
-      from: '[encrypted]',
-      fromName: 'Locked thread',
-      subject: 'Requires further investigation',
-      preview: '',
-      time: '--',
-      body: '',
-      attachments: [],
-      isRead: false, locked: true,
-    ),
-  ];
+  void _select(_Email e) {
+    ref.read(gameControllerProvider.notifier).viewNode(e.id);
+    setState(() => _selectedEmail = e);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final nodes = ref.watch(unlockedNodesProvider(device: 'laptop', app: 'email'));
+    final gameState = ref.watch(gameControllerProvider).value;
+    final _emails = _emailsFrom(nodes, gameState?.viewedNodeIds ?? const {});
     if (_openAttachment != null) {
       return _DocumentViewer(
         attachment: _openAttachment!,
@@ -134,7 +105,7 @@ This document is provided for investigative purposes only.''',
                       )
                     : _InboxView(
                         emails: _emails,
-                        onSelect: (e) => setState(() => _selectedEmail = e),
+                        onSelect: _select,
                       ),
               ),
             ],
