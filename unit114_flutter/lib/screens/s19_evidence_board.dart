@@ -1,55 +1,115 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 
 // ── Evidence Board ─────────────────────────────────────────────────────────────
-// Pan/zoomable cork-board. Draggable pins. Red string connections.
-// Auto-organizes on story beats. CustomPainter for connections.
-class EvidenceBoardScreen extends StatefulWidget {
+// Pan/zoomable cork-board. Pins + strings come from GameSave.boardPins /
+// boardConnections (written by GameController.viewNode as pin_to_board effects
+// fire). Drags persist exact positions; story reorgs animate pins to authored
+// layouts over ~1.5s (TRD §7) exactly once each.
+class EvidenceBoardScreen extends ConsumerStatefulWidget {
   const EvidenceBoardScreen({super.key});
   @override
-  State<EvidenceBoardScreen> createState() => _EvidenceBoardScreenState();
+  ConsumerState<EvidenceBoardScreen> createState() => _EvidenceBoardScreenState();
 }
 
-class _EvidenceBoardScreenState extends State<EvidenceBoardScreen>
+/// Ch6 "SAME PERSON — UNCONFIRMED" reorganization (content doc §Ch6): the
+/// identity pins pull together at center; supporting evidence orbits them.
+/// Pins not listed keep their player-chosen positions.
+const _reorgLayouts = <String, Map<String, ({double x, double y})>>{
+  'board_reorg_ch6': {
+    'ch5_board_split': (x: 460, y: 260),      // ??? (true identity)
+    'ch4_search_drowning': (x: 720, y: 260),  // Danny Marsh pin
+    'ch6_board_reorg': (x: 590, y: 400),      // SAME PERSON card between them
+    'ch6_recovered_footage': (x: 590, y: 560),
+    'ch6_dashcam_day3': (x: 320, y: 480),
+    'ch3_gps_pin_03': (x: 860, y: 480),
+  },
+};
+
+/// Pin color/icon presentation by node-id prefix (board data carries only
+/// id/label/position).
+({Color color, _PinType type}) _pinStyle(String nodeId) {
+  if (nodeId.contains('puzzle')) return (color: AppColors.accentGold, type: _PinType.clue);
+  if (nodeId.contains('board') || nodeId.contains('reorg')) {
+    return (color: AppColors.accentRed, type: _PinType.clue);
+  }
+  if (nodeId.contains('cutscene') || nodeId.contains('footage')) {
+    return (color: AppColors.accentBlue, type: _PinType.event);
+  }
+  if (nodeId.contains('search') || nodeId.contains('email') ||
+      nodeId.contains('intake')) {
+    return (color: AppColors.textSecondary, type: _PinType.document);
+  }
+  return (color: AppColors.accentGold, type: _PinType.clue);
+}
+
+class _EvidenceBoardScreenState extends ConsumerState<EvidenceBoardScreen>
     with TickerProviderStateMixin {
   final TransformationController _transformCtrl = TransformationController();
   _EvidencePin? _selectedPin;
-  _EvidencePin? _connectingFrom;
   bool _showPinDetail = false;
-
-  // TODO(backend): load pins + connections from save state (Isar)
-  late final List<_EvidencePin> _pins;
-  late final List<_Connection> _connections;
+  // While a story reorg is animating, pin positions tween instead of jumping.
+  bool _reorgAnimating = false;
 
   @override
   void initState() {
     super.initState();
-    _pins = [
-      _EvidencePin(id: 'jess', label: 'Jess Cole', sublabel: 'Investigator — Missing', color: AppColors.accentBlue, x: 300, y: 200, type: _PinType.person),
-      _EvidencePin(id: 'ray', label: 'Ray Holt', sublabel: 'Diner owner — ???', color: AppColors.accentRed, x: 600, y: 150, type: _PinType.person),
-      _EvidencePin(id: 'danny', label: 'Danny Marsh', sublabel: 'Died 1999 — or did he?', color: AppColors.accentGold, x: 600, y: 350, type: _PinType.person),
-      _EvidencePin(id: 'ellen', label: 'Ellen Grant', sublabel: 'Mayor — present 1999', color: AppColors.accentRed, x: 900, y: 250, type: _PinType.person),
-      _EvidencePin(id: 'canal', label: 'Canal Incident 1999', sublabel: 'Drum disposal — witnessed', color: AppColors.accentGold, x: 750, y: 450, type: _PinType.event),
-      _EvidencePin(id: 'hospital', label: 'Hospital Records', sublabel: 'Low Row illness cluster', color: AppColors.textSecondary, x: 150, y: 400, type: _PinType.document),
-      _EvidencePin(id: 'dob_mismatch', label: 'DOB Mismatch', sublabel: 'Holt = no birth record', color: AppColors.accentRed, x: 800, y: 80, type: _PinType.clue),
-      _EvidencePin(id: 'gps_canal', label: 'GPS — Canal 11:58 PM', sublabel: 'HR spike — unexplained', color: AppColors.accentGold, x: 450, y: 500, type: _PinType.clue),
-      _EvidencePin(id: 'sam_father', label: "Sam's Father", sublabel: 'T. Reid — signed report', color: AppColors.accentPurple, x: 150, y: 150, type: _PinType.person),
-      _EvidencePin(id: 'dashcam', label: 'Dashcam — Sep 18', sublabel: 'Flagged session — diner', color: AppColors.accentBlue, x: 450, y: 300, type: _PinType.document),
-    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeRunReorg());
+  }
 
-    _connections = [
-      _Connection(fromId: 'ray', toId: 'danny', label: 'Same person?'),
-      _Connection(fromId: 'jess', toId: 'canal', label: 'Was investigating'),
-      _Connection(fromId: 'ellen', toId: 'canal', label: 'Present 1999'),
-      _Connection(fromId: 'danny', toId: 'canal', label: 'Witnessed'),
-      _Connection(fromId: 'ray', toId: 'dob_mismatch', label: 'No birth record'),
-      _Connection(fromId: 'gps_canal', toId: 'canal', label: 'Same location'),
-      _Connection(fromId: 'sam_father', toId: 'canal', label: 'Signed off'),
-      _Connection(fromId: 'dashcam', toId: 'jess', label: 'Jess watching'),
+  /// If a reorg flag is set and not yet applied, persist the new layout and
+  /// let the pins' AnimatedPositioned tween carry the move (TRD §7: ~1.5s,
+  /// an emotional beat — never an instant snap).
+  Future<void> _maybeRunReorg() async {
+    for (final entry in _reorgLayouts.entries) {
+      if (!ref.read(hasFlagProvider(entry.key))) continue;
+      setState(() => _reorgAnimating = true);
+      final applied = await ref
+          .read(gameControllerProvider.notifier)
+          .applyBoardReorg(entry.key, entry.value);
+      if (applied) {
+        HapticFeedback.mediumImpact();
+        await Future.delayed(_EvidenceBoardScreenState.reorgDuration);
+      }
+      if (mounted) setState(() => _reorgAnimating = false);
+    }
+  }
+
+  static const reorgDuration = Duration(milliseconds: 1500);
+
+  List<_EvidencePin> _pinsFromSave() {
+    if (ref.watch(gameControllerProvider).value == null) return const [];
+    final save = ref.read(gameControllerProvider.notifier).saveRow;
+    return [
+      for (final p in save.boardPins)
+        _EvidencePin(
+          id: p.nodeId,
+          label: p.label,
+          sublabel: '',
+          color: _pinStyle(p.nodeId).color,
+          x: p.x,
+          y: p.y,
+          type: _pinStyle(p.nodeId).type,
+        ),
+    ];
+  }
+
+  List<_Connection> _connectionsFromSave(List<_EvidencePin> pins) {
+    if (ref.watch(gameControllerProvider).value == null) return const [];
+    final save = ref.read(gameControllerProvider.notifier).saveRow;
+    final ids = {for (final p in pins) p.id};
+    return [
+      // Only draw strings whose both endpoints are pinned; connects_to may
+      // reference nodes not yet on the board.
+      for (final c in save.boardConnections)
+        if (ids.contains(c.fromNodeId) && ids.contains(c.toNodeId))
+          _Connection(fromId: c.fromNodeId, toId: c.toNodeId, label: ''),
     ];
   }
 
@@ -70,20 +130,16 @@ class _EvidenceBoardScreenState extends State<EvidenceBoardScreen>
   }
 
   void _onPinDragEnd(_EvidencePin pin, Offset newPosition) {
-    // TODO(backend): save new pin position to Isar
-    setState(() {
-      final idx = _pins.indexWhere((p) => p.id == pin.id);
-      if (idx != -1) {
-        _pins[idx] = _EvidencePin(
-          id: pin.id, label: pin.label, sublabel: pin.sublabel,
-          color: pin.color, x: newPosition.dx, y: newPosition.dy, type: pin.type,
-        );
-      }
-    });
+    // Persist the exact dropped position (TRD §7); provider refresh redraws.
+    ref
+        .read(gameControllerProvider.notifier)
+        .movePin(pin.id, newPosition.dx, newPosition.dy);
   }
 
   @override
   Widget build(BuildContext context) {
+    final _pins = _pinsFromSave();
+    final _connections = _connectionsFromSave(_pins);
     return Scaffold(
       backgroundColor: AppColors.cork,
       body: Stack(
@@ -114,8 +170,10 @@ class _EvidenceBoardScreenState extends State<EvidenceBoardScreen>
 
                   // ── Draggable pins ──────────────────────────────────────
                   ..._pins.map((pin) => _DraggablePin(
+                    key: ValueKey(pin.id),
                     pin: pin,
                     isSelected: _selectedPin?.id == pin.id,
+                    animateMove: _reorgAnimating,
                     onTap: () => _onPinTap(pin),
                     onDragEnd: (pos) => _onPinDragEnd(pin, pos),
                   )),
@@ -228,11 +286,16 @@ class _ConnectionPainter extends CustomPainter {
 // ── Draggable pin ─────────────────────────────────────────────────────────────
 class _DraggablePin extends StatefulWidget {
   const _DraggablePin({
+    super.key,
     required this.pin, required this.isSelected,
+    required this.animateMove,
     required this.onTap, required this.onDragEnd,
   });
   final _EvidencePin pin;
   final bool isSelected;
+  /// True while a story reorg is in flight — position changes tween over
+  /// ~1.5s instead of jumping (TRD §7).
+  final bool animateMove;
   final VoidCallback onTap;
   final void Function(Offset) onDragEnd;
 
@@ -242,6 +305,7 @@ class _DraggablePin extends StatefulWidget {
 
 class _DraggablePinState extends State<_DraggablePin> {
   late Offset _position;
+  bool _dragging = false;
 
   @override
   void initState() {
@@ -252,7 +316,7 @@ class _DraggablePinState extends State<_DraggablePin> {
   @override
   void didUpdateWidget(covariant _DraggablePin old) {
     super.didUpdateWidget(old);
-    _position = Offset(widget.pin.x, widget.pin.y);
+    if (!_dragging) _position = Offset(widget.pin.x, widget.pin.y);
   }
 
   IconData _iconFor(_PinType type) {
@@ -266,13 +330,22 @@ class _DraggablePinState extends State<_DraggablePin> {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
+    return AnimatedPositioned(
+      // Instant while dragging; the TRD §7 emotional beat while reorganizing.
+      duration: widget.animateMove && !_dragging
+          ? _EvidenceBoardScreenState.reorgDuration
+          : Duration.zero,
+      curve: Curves.easeInOutCubic,
       left: _position.dx,
       top: _position.dy,
       child: GestureDetector(
         onTap: widget.onTap,
+        onPanStart: (_) => _dragging = true,
         onPanUpdate: (d) => setState(() => _position = _position + d.delta),
-        onPanEnd: (_) => widget.onDragEnd(_position),
+        onPanEnd: (_) {
+          _dragging = false;
+          widget.onDragEnd(_position);
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           width: 100,

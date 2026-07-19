@@ -17,56 +17,61 @@ const GameSaveSchema = CollectionSchema(
   name: r'GameSave',
   id: -2957817159186665000,
   properties: {
-    r'boardConnections': PropertySchema(
+    r'appliedBoardReorgs': PropertySchema(
       id: 0,
+      name: r'appliedBoardReorgs',
+      type: IsarType.stringList,
+    ),
+    r'boardConnections': PropertySchema(
+      id: 1,
       name: r'boardConnections',
       type: IsarType.objectList,
 
       target: r'BoardConnection',
     ),
     r'boardPins': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'boardPins',
       type: IsarType.objectList,
 
       target: r'BoardPin',
     ),
     r'currentChapter': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'currentChapter',
       type: IsarType.long,
     ),
     r'dialogueChoicesMade': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'dialogueChoicesMade',
       type: IsarType.objectList,
 
       target: r'StringStringEntry',
     ),
     r'hintTiersUsedPerPuzzle': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'hintTiersUsedPerPuzzle',
       type: IsarType.objectList,
 
       target: r'StringIntEntry',
     ),
     r'lastActiveScreen': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'lastActiveScreen',
       type: IsarType.string,
     ),
     r'setFlags': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'setFlags',
       type: IsarType.stringList,
     ),
     r'unlockedDevices': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'unlockedDevices',
       type: IsarType.stringList,
     ),
     r'viewedNodeIds': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'viewedNodeIds',
       type: IsarType.stringList,
     ),
@@ -98,6 +103,13 @@ int _gameSaveEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  bytesCount += 3 + object.appliedBoardReorgs.length * 3;
+  {
+    for (var i = 0; i < object.appliedBoardReorgs.length; i++) {
+      final value = object.appliedBoardReorgs[i];
+      bytesCount += value.length * 3;
+    }
+  }
   bytesCount += 3 + object.boardConnections.length * 3;
   {
     final offsets = allOffsets[BoardConnection]!;
@@ -173,35 +185,36 @@ void _gameSaveSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
+  writer.writeStringList(offsets[0], object.appliedBoardReorgs);
   writer.writeObjectList<BoardConnection>(
-    offsets[0],
+    offsets[1],
     allOffsets,
     BoardConnectionSchema.serialize,
     object.boardConnections,
   );
   writer.writeObjectList<BoardPin>(
-    offsets[1],
+    offsets[2],
     allOffsets,
     BoardPinSchema.serialize,
     object.boardPins,
   );
-  writer.writeLong(offsets[2], object.currentChapter);
+  writer.writeLong(offsets[3], object.currentChapter);
   writer.writeObjectList<StringStringEntry>(
-    offsets[3],
+    offsets[4],
     allOffsets,
     StringStringEntrySchema.serialize,
     object.dialogueChoicesMade,
   );
   writer.writeObjectList<StringIntEntry>(
-    offsets[4],
+    offsets[5],
     allOffsets,
     StringIntEntrySchema.serialize,
     object.hintTiersUsedPerPuzzle,
   );
-  writer.writeString(offsets[5], object.lastActiveScreen);
-  writer.writeStringList(offsets[6], object.setFlags);
-  writer.writeStringList(offsets[7], object.unlockedDevices);
-  writer.writeStringList(offsets[8], object.viewedNodeIds);
+  writer.writeString(offsets[6], object.lastActiveScreen);
+  writer.writeStringList(offsets[7], object.setFlags);
+  writer.writeStringList(offsets[8], object.unlockedDevices);
+  writer.writeStringList(offsets[9], object.viewedNodeIds);
 }
 
 GameSave _gameSaveDeserialize(
@@ -211,9 +224,10 @@ GameSave _gameSaveDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = GameSave();
+  object.appliedBoardReorgs = reader.readStringList(offsets[0]) ?? [];
   object.boardConnections =
       reader.readObjectList<BoardConnection>(
-        offsets[0],
+        offsets[1],
         BoardConnectionSchema.deserialize,
         allOffsets,
         BoardConnection(),
@@ -221,16 +235,16 @@ GameSave _gameSaveDeserialize(
       [];
   object.boardPins =
       reader.readObjectList<BoardPin>(
-        offsets[1],
+        offsets[2],
         BoardPinSchema.deserialize,
         allOffsets,
         BoardPin(),
       ) ??
       [];
-  object.currentChapter = reader.readLong(offsets[2]);
+  object.currentChapter = reader.readLong(offsets[3]);
   object.dialogueChoicesMade =
       reader.readObjectList<StringStringEntry>(
-        offsets[3],
+        offsets[4],
         StringStringEntrySchema.deserialize,
         allOffsets,
         StringStringEntry(),
@@ -238,17 +252,17 @@ GameSave _gameSaveDeserialize(
       [];
   object.hintTiersUsedPerPuzzle =
       reader.readObjectList<StringIntEntry>(
-        offsets[4],
+        offsets[5],
         StringIntEntrySchema.deserialize,
         allOffsets,
         StringIntEntry(),
       ) ??
       [];
   object.id = id;
-  object.lastActiveScreen = reader.readString(offsets[5]);
-  object.setFlags = reader.readStringList(offsets[6]) ?? [];
-  object.unlockedDevices = reader.readStringList(offsets[7]) ?? [];
-  object.viewedNodeIds = reader.readStringList(offsets[8]) ?? [];
+  object.lastActiveScreen = reader.readString(offsets[6]);
+  object.setFlags = reader.readStringList(offsets[7]) ?? [];
+  object.unlockedDevices = reader.readStringList(offsets[8]) ?? [];
+  object.viewedNodeIds = reader.readStringList(offsets[9]) ?? [];
   return object;
 }
 
@@ -260,6 +274,8 @@ P _gameSaveDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 1:
       return (reader.readObjectList<BoardConnection>(
                 offset,
                 BoardConnectionSchema.deserialize,
@@ -268,7 +284,7 @@ P _gameSaveDeserializeProp<P>(
               ) ??
               [])
           as P;
-    case 1:
+    case 2:
       return (reader.readObjectList<BoardPin>(
                 offset,
                 BoardPinSchema.deserialize,
@@ -277,9 +293,9 @@ P _gameSaveDeserializeProp<P>(
               ) ??
               [])
           as P;
-    case 2:
-      return (reader.readLong(offset)) as P;
     case 3:
+      return (reader.readLong(offset)) as P;
+    case 4:
       return (reader.readObjectList<StringStringEntry>(
                 offset,
                 StringStringEntrySchema.deserialize,
@@ -288,7 +304,7 @@ P _gameSaveDeserializeProp<P>(
               ) ??
               [])
           as P;
-    case 4:
+    case 5:
       return (reader.readObjectList<StringIntEntry>(
                 offset,
                 StringIntEntrySchema.deserialize,
@@ -297,13 +313,13 @@ P _gameSaveDeserializeProp<P>(
               ) ??
               [])
           as P;
-    case 5:
-      return (reader.readString(offset)) as P;
     case 6:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readString(offset)) as P;
     case 7:
       return (reader.readStringList(offset) ?? []) as P;
     case 8:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 9:
       return (reader.readStringList(offset) ?? []) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -402,6 +418,218 @@ extension GameSaveQueryWhere on QueryBuilder<GameSave, GameSave, QWhereClause> {
 
 extension GameSaveQueryFilter
     on QueryBuilder<GameSave, GameSave, QFilterCondition> {
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'appliedBoardReorgs',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'appliedBoardReorgs',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'appliedBoardReorgs',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'appliedBoardReorgs', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsElementIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'appliedBoardReorgs', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'appliedBoardReorgs',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'appliedBoardReorgs', 0, true, 0, true);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'appliedBoardReorgs', 0, false, 999999, true);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsLengthLessThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(r'appliedBoardReorgs', 0, true, length, include);
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsLengthGreaterThan(int length, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'appliedBoardReorgs',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
+  appliedBoardReorgsLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'appliedBoardReorgs',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
   QueryBuilder<GameSave, GameSave, QAfterFilterCondition>
   boardConnectionsLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
@@ -1597,6 +1825,12 @@ extension GameSaveQuerySortThenBy
 
 extension GameSaveQueryWhereDistinct
     on QueryBuilder<GameSave, GameSave, QDistinct> {
+  QueryBuilder<GameSave, GameSave, QDistinct> distinctByAppliedBoardReorgs() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'appliedBoardReorgs');
+    });
+  }
+
   QueryBuilder<GameSave, GameSave, QDistinct> distinctByCurrentChapter() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'currentChapter');
@@ -1638,6 +1872,13 @@ extension GameSaveQueryProperty
   QueryBuilder<GameSave, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<GameSave, List<String>, QQueryOperations>
+  appliedBoardReorgsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'appliedBoardReorgs');
     });
   }
 

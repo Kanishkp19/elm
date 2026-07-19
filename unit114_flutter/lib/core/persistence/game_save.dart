@@ -24,6 +24,10 @@ class GameSave {
   List<StringStringEntry> dialogueChoicesMade = [];
   List<StringIntEntry> hintTiersUsedPerPuzzle = [];
   String lastActiveScreen = '/';
+
+  /// Story-triggered board reorganizations already animated+applied (TRD §7),
+  /// so each plays exactly once even across restarts.
+  List<String> appliedBoardReorgs = [];
 }
 
 /// A pinned clue on the evidence board; exact position persists (TRD §7).

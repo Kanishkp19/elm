@@ -45,7 +45,7 @@ final class GameControllerProvider
   GameController create() => GameController();
 }
 
-String _$gameControllerHash() => r'81414493d4138e7da0748e220216ce34f7496a63';
+String _$gameControllerHash() => r'0819f518c916c4f935a8d9002e412f855a688060';
 
 /// Single owner of mutable game progress. Screens read [GameState] through
 /// the scoped selectors below and mutate only via these methods; every
@@ -142,7 +142,7 @@ final class UnlockedNodesProvider
   }
 }
 
-String _$unlockedNodesHash() => r'5678d117b22d9741e4f15420f58109cc1a7e57f0';
+String _$unlockedNodesHash() => r'59acafb16b1b772aadb9072b5ad9be0d782f57fe';
 
 /// Unlocked nodes filtered to one device/app/thread — the direct replacement
 /// for each screen's mock list.
@@ -239,7 +239,7 @@ final class HasFlagProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$hasFlagHash() => r'3a64136a8622ad4a902726edcf9a58f84db9ea5c';
+String _$hasFlagHash() => r'7467798297aadf449365ce6b70cb45e10bc1b789';
 
 /// True when [flag] is set. Riverpod caches the computed bool, so dependents
 /// rebuild only when the value flips — the provider is the rebuild firewall.
@@ -326,7 +326,7 @@ final class NodeViewedProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$nodeViewedHash() => r'b5712408208e827e3aa21ced489d2e608ffbda6d';
+String _$nodeViewedHash() => r'cb660b182679c461faa052239bb12aa6ae5eae8d';
 
 /// True once [nodeId] has been viewed (drives read/unread affordances).
 
@@ -411,7 +411,7 @@ final class DeviceUnlockedProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$deviceUnlockedHash() => r'32a300ecbbc7cabf5092bbc4b34964da391c018e';
+String _$deviceUnlockedHash() => r'e4c9179babd25864efa62235d757a54fed7780d0';
 
 /// True once [device] is unlocked (drives hub tiles / lock screens).
 

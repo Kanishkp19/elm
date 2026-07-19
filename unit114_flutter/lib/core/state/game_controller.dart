@@ -34,11 +34,16 @@ class GameController extends _$GameController {
 
     final pin = engine.node(nodeId)?.onViewEffects.pinToBoard;
     if (pin != null && !_save!.boardPins.any((p) => p.nodeId == nodeId)) {
+      // New pins land in a loose grid so they never stack; the player (or a
+      // story reorg) takes it from there. Positions persist per TRD §7.
+      final i = _save!.boardPins.length;
       _save!.boardPins = [
         ..._save!.boardPins,
         BoardPin()
           ..nodeId = nodeId
-          ..label = pin.label,
+          ..label = pin.label
+          ..x = 120.0 + (i % 4) * 260.0
+          ..y = 120.0 + (i ~/ 4) * 200.0,
       ];
       _save!.boardConnections = [
         ..._save!.boardConnections,
@@ -84,6 +89,54 @@ class GameController extends _$GameController {
 
   /// Read-only access to persisted non-engine fields (board, hints, choices).
   GameSave get saveRow => _save!;
+
+  // ── Evidence board (Group 4) ──────────────────────────────────────────────
+
+  /// Persists a pin's dragged position (TRD §7: exact positions survive
+  /// restarts). No engine involvement — board layout is pure save data.
+  Future<void> movePin(String nodeId, double x, double y) async {
+    final repo = await ref.read(saveRepositoryProvider.future);
+    _save!.boardPins = [
+      for (final p in _save!.boardPins)
+        if (p.nodeId == nodeId)
+          (BoardPin()
+            ..nodeId = p.nodeId
+            ..label = p.label
+            ..x = x
+            ..y = y)
+        else
+          p,
+    ];
+    await repo.save(_save!);
+    ref.invalidateSelf();
+    await future;
+  }
+
+  /// Applies a story-triggered reorganization once: moves the listed pins to
+  /// their authored positions and records the reorg id so it never replays.
+  /// Returns true if this call applied it (screen should animate ~1.5s),
+  /// false if it had already been applied.
+  Future<bool> applyBoardReorg(
+      String reorgId, Map<String, ({double x, double y})> layout) async {
+    if (_save!.appliedBoardReorgs.contains(reorgId)) return false;
+    final repo = await ref.read(saveRepositoryProvider.future);
+    _save!.boardPins = [
+      for (final p in _save!.boardPins)
+        if (layout[p.nodeId] case final target?)
+          (BoardPin()
+            ..nodeId = p.nodeId
+            ..label = p.label
+            ..x = target.x
+            ..y = target.y)
+        else
+          p,
+    ];
+    _save!.appliedBoardReorgs = [..._save!.appliedBoardReorgs, reorgId];
+    await repo.save(_save!);
+    ref.invalidateSelf();
+    await future;
+    return true;
+  }
 }
 
 // ── Scoped selectors ────────────────────────────────────────────────────────
