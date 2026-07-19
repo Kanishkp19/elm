@@ -1,0 +1,155 @@
+[
+  {
+    "node_id": "ch6_dashcam_intro",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "The dashcam SD card, finally readable. Six recording sessions — the dates match the smartwatch GPS pins exactly.",
+    "unlock_condition": { "requires_flags": ["ch5_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch6_started"],
+      "unlock_devices": ["dashcam"],
+      "unlock_nodes": [
+        "ch6_dashcam_day1", "ch6_dashcam_day3", "ch6_dashcam_day6",
+        "ch6_dashcam_day9", "ch6_dashcam_day11", "ch6_dashcam_day2"
+      ]
+    }
+  },
+  {
+    "node_id": "ch6_dashcam_day1",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — Day 1. A parked car, a diner window, hours of nothing. Unremarkable.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch6_dashcam_day2",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — early Day 3 evening. The diner window again. Nothing moves for two hours.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch6_dashcam_day3",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — Day 3, 11:47 PM–11:59 PM. FLAGGED. The frame-info toggle shows an embedded timestamp on every frame. This window matches the heart-rate spike and the corrupted file's broken metadata field.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started", "saw_hr_spike", "found_corrupted_clip"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {
+      "set_flags": ["has_dashcam_timestamp"],
+      "unlock_nodes": ["ch6_puzzle_repair"],
+      "pin_to_board": {
+        "label": "Dashcam Day 3, 11:47–11:59 PM — timestamp recovered",
+        "connects_to": ["ch3_gps_pin_03", "ch4_clip_corrupted"]
+      }
+    }
+  },
+  {
+    "node_id": "ch6_dashcam_day6",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — Day 6. A parked car, a diner window. Unremarkable.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch6_dashcam_day9",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — Day 9, the longest. Hours of the same window. Nothing.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch6_dashcam_day11",
+    "type": "document",
+    "device": "dashcam",
+    "app": "player",
+    "chapter": 6,
+    "content": "Session — Day 11. The canal trailhead, 14 minutes. The camera faces the water the whole time. No one enters frame.",
+    "unlock_condition": {
+      "requires_flags": ["ch6_started"],
+      "requires_devices": ["dashcam"]
+    },
+    "on_view_effects": {}
+  },
+  {
+    "node_id": "ch6_puzzle_repair",
+    "type": "puzzle",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 6,
+    "content": "Three-device repair: UNTITLED_07.mp4's metadata contains a broken timestamp field. Enter the timestamp recovered from the dashcam's Day-3 frame-info into the video editor's repair prompt to restore the file.",
+    "unlock_condition": {
+      "requires_flags": ["has_dashcam_timestamp", "found_corrupted_clip"]
+    },
+    "on_view_effects": {
+      "set_flags": ["untitled07_repaired"],
+      "unlock_nodes": ["ch6_recovered_footage"]
+    }
+  },
+  {
+    "node_id": "ch6_recovered_footage",
+    "type": "cutscene",
+    "device": "laptop",
+    "app": "video",
+    "chapter": 6,
+    "content": "UNTITLED_07.mp4 — recovered. Handheld, through a windshield. Jess, whispering: 'It's eleven fifty. He just came outside — he never comes outside.' A car door. Footsteps. Second angle — the dashboard camera catches Jess's face as the door opens from outside. Jess: 'Ray, I wasn't— I'm sorry, I was just—'. Ray Holt, calm, almost gentle: 'You've been out here four nights. I know why you're here. You're not the first person to come looking. You should go home.' Jess: 'I know who you are.' A long pause. Ray, quieter than anything before it: 'No. You don't. Not yet.' The recording cuts — at the exact timestamp of the Day-3 heart-rate spike.",
+    "unlock_condition": {
+      "requires_flags": ["untitled07_repaired"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_confrontation_footage", "hr_spike_resolved"],
+      "unlock_nodes": ["ch6_board_reorg"],
+      "pin_to_board": {
+        "label": "Recovered footage — Ray: 'You're not the first person to come looking'",
+        "connects_to": ["ch6_dashcam_day3", "ch3_gps_pin_03"]
+      }
+    }
+  },
+  {
+    "node_id": "ch6_board_reorg",
+    "type": "board_update",
+    "device": "system",
+    "chapter": 6,
+    "content": "MAJOR REORGANIZATION — pins animate into new positions. '??? (true identity)' and 'Danny Marsh (declared drowned, 2006)' draw an automatic connection for the first time: SAME PERSON — UNCONFIRMED.",
+    "unlock_condition": {
+      "requires_flags": ["saw_confrontation_footage", "ray_identity_split"]
+    },
+    "on_view_effects": {
+      "set_flags": ["board_reorg_ch6", "same_person_suspected", "ch6_complete"],
+      "pin_to_board": {
+        "label": "SAME PERSON — UNCONFIRMED",
+        "connects_to": ["ch5_board_split", "ch4_search_drowning"]
+      }
+    }
+  }
+]
