@@ -30,17 +30,17 @@
     no orphaned flags/devices, full fixpoint reachability, Ch8 timeline
     items. Loader now ships Ch1-4.
 
+- **Story content conversion Ch3-6: ALL FOUR DONE** (6f0b77c, 08a0c80,
+  a6e171f Ch5 — intake email/form, birth-index dead search, signature puzzle,
+  identity-split board node; 44136a3 Ch6 — 6 dashcam sessions, Day-3 gated on
+  saw_hr_spike+found_corrupted_clip, three-device repair puzzle, recovered
+  footage, `board_reorg_ch6` flag = Group 4 animation trigger). Loader ships
+  Ch1-6. Validation suite green (unique ids, no dangling refs, no orphaned
+  flags/devices, fixpoint reachability).
+
 ## In progress
-- chapter_05.json (Ray Holt Isn't Real): records email + intake form,
-  signature-comparison puzzle (browser birth-index search unlocked by email),
-  board split pin. NOTE content doc says board pin "splits" — represented as
-  new pin + connects_to; visual split is a Group 4/5 UI concern.
-- chapter_06.json (The Dashcam): 6 sessions, Day-3 flagged session
-  (`ch6_dashcam_day3` — name already referenced in validation test),
-  three-device metadata-repair puzzle (needs saw_hr_spike +
-  found_corrupted_clip), recovered footage cutscene, MAJOR board
-  reorganization node (board_update type + set_flags for Group 4 animation
-  trigger, e.g. `board_reorg_ch6`).
+- Wire s12 browser, s13 video editor, s14 watch GPS, s16 dashcam to their
+  now-real Ch3-6 nodes — same Consumer pattern as s04-s11.
 
 ## Dependency flags (raised with user, per their instruction)
 - Group 5 PuzzleWidget interface NOT implemented yet → Ch5/Ch6 puzzle nodes
@@ -49,14 +49,12 @@
   flag rather than guess — done, proceeding with flags-only.
 
 ## Next steps (in order)
-1. chapter_05.json + validate + commit.
-2. chapter_06.json + validate + commit (incl. board_reorg flag for Group 4).
-3. Wire remaining device screens (browser s12, video s13, watch s14/s15,
-   dashcam s16) to their now-real nodes — same Consumer pattern as s04-s11.
-4. Group 4: evidence board Isar wiring + reorganize animation (TRD §7,
+1. Wire s12/s13/s14/s16 to Ch3-6 nodes (finishes Group 3 for authored content;
+   s15 biometric + s17/s18 notebook wait on Ch7+ content).
+2. Group 4: evidence board Isar wiring + reorganize animation (TRD §7,
    trigger = board_reorg_ch6 flag).
-5. Group 5: PuzzleWidget interface + 4 types; back-fill puzzle node data.
-6. Group 6: notifications. 7. Group 7: endgame (needs Ch7-10 content pass —
+3. Group 5: PuzzleWidget interface + 4 types; back-fill puzzle node data.
+4. Group 6: notifications. 5. Group 7: endgame (needs Ch7-10 content pass —
    NOT converted yet per user instruction).
 
 ## Open design decisions
