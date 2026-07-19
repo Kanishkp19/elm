@@ -1,50 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
-import '../widgets/shared_widgets.dart';
 
 // ── Dashcam Video Player ───────────────────────────────────────────────────────
-// Session list → full-screen player with fast-skim + frame nudge scrubber.
-class DashcamPlayerScreen extends StatefulWidget {
+// Sessions = unlocked Ch6 `player` nodes. Day 3 only appears once the player
+// has the HR-spike + corrupted-clip context (its unlock_condition), matching
+// the "flagged once you know why it matters" design. Opening a session marks
+// it viewed — Day 3 yields the timestamp that unlocks the repair puzzle.
+class DashcamPlayerScreen extends ConsumerStatefulWidget {
   const DashcamPlayerScreen({super.key});
   @override
-  State<DashcamPlayerScreen> createState() => _DashcamPlayerScreenState();
+  ConsumerState<DashcamPlayerScreen> createState() => _DashcamPlayerScreenState();
 }
 
-class _DashcamPlayerScreenState extends State<DashcamPlayerScreen> {
+/// Session-row chrome per node (date/duration/location).
+const _sessionMeta = <String, ({String date, String duration, String location, bool flagged})>{
+  'ch6_dashcam_day1': (date: 'Day 1 — 9:47 PM', duration: '2h 05m', location: "Fenn's Diner — parked", flagged: false),
+  'ch6_dashcam_day2': (date: 'Day 3 — evening', duration: '2h 00m', location: "Fenn's Diner — parked", flagged: false),
+  'ch6_dashcam_day3': (date: 'Day 3 — 11:47 PM', duration: '0h 12m', location: "Fenn's Diner — FLAGGED", flagged: true),
+  'ch6_dashcam_day6': (date: 'Day 6 — 8:15 PM', duration: '2h 25m', location: "Fenn's Diner — parked", flagged: false),
+  'ch6_dashcam_day9': (date: 'Day 9 — 9:02 PM', duration: '4h 13m', location: "Fenn's Diner — parked", flagged: false),
+  'ch6_dashcam_day11': (date: 'Day 11', duration: '0h 14m', location: 'Canal trailhead', flagged: false),
+};
+
+class _DashcamPlayerScreenState extends ConsumerState<DashcamPlayerScreen> {
   _DashcamSession? _activeSession;
   bool _isPlaying = false;
   double _position = 0;
   bool _showHud = true;
 
-  // TODO(backend): load session list + flag states from story engine
-  static const _sessions = [
-    _DashcamSession(
-      id: 'dc1', date: 'Sep 14 — 11:18 PM', duration: '4h 22m',
-      location: 'Main St (Diner) — parked', locked: false, flagged: false,
-    ),
-    _DashcamSession(
-      id: 'dc2', date: 'Sep 17 — 10:54 PM', duration: '3h 47m',
-      location: 'Main St (Diner) — parked', locked: false, flagged: false,
-    ),
-    _DashcamSession(
-      id: 'dc3', date: 'Sep 18 — 11:23 PM', duration: '2h 11m',
-      location: 'Main St (Diner) — parked', locked: false, flagged: true,
-      // This is the pivotal session — flagged once player has context
-    ),
-    _DashcamSession(
-      id: 'dc4', date: 'Sep 20 — 9:01 PM', duration: '0h 34m',
-      location: 'Canal Road — unknown stop', locked: false, flagged: false,
-    ),
-    _DashcamSession(
-      id: 'dc5', date: 'Sep 21 — [LOCKED]', duration: '--:--',
-      location: 'Requires further investigation', locked: true, flagged: false,
-    ),
-  ];
+  List<_DashcamSession> _sessionsFrom(List<StoryNode> nodes) => [
+        for (final n in nodes)
+          if (_sessionMeta[n.nodeId] case final m?)
+            _DashcamSession(
+              id: n.nodeId,
+              date: m.date, duration: m.duration, location: m.location,
+              locked: false, flagged: m.flagged,
+            ),
+      ];
+
+  void _select(_DashcamSession s) {
+    ref.read(gameControllerProvider.notifier).viewNode(s.id);
+    setState(() => _activeSession = s);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final nodes =
+        ref.watch(unlockedNodesProvider(device: 'dashcam', app: 'player'));
+    // First entry views the intro node, which unlocks the device + sessions.
+    if (nodes.any((n) => n.nodeId == 'ch6_dashcam_intro') &&
+        !ref.watch(nodeViewedProvider('ch6_dashcam_intro'))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref
+          .read(gameControllerProvider.notifier)
+          .viewNode('ch6_dashcam_intro'));
+    }
+    final _sessions = _sessionsFrom(nodes);
     return Scaffold(
       backgroundColor: AppColors.dashcamBg,
       body: _activeSession != null
@@ -60,7 +75,7 @@ class _DashcamPlayerScreenState extends State<DashcamPlayerScreen> {
             )
           : _SessionListView(
               sessions: _sessions,
-              onSelect: (s) => setState(() => _activeSession = s),
+              onSelect: _select,
             ),
     );
   }

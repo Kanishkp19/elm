@@ -1,81 +1,87 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
-import '../widgets/shared_widgets.dart';
 
 // ── Laptop Browser Sim ────────────────────────────────────────────────────────
-// History list of Jess's searches → static "page" views per entry.
-class LaptopBrowserScreen extends StatefulWidget {
+// History = unlocked `browser` nodes (Ch4 searches + Ch5 birth-index search).
+// Node content renders as the result page; opening marks viewed (autosave +
+// any board pin, e.g. the no-birth-record pin).
+class LaptopBrowserScreen extends ConsumerStatefulWidget {
   const LaptopBrowserScreen({super.key});
   @override
-  State<LaptopBrowserScreen> createState() => _LaptopBrowserScreenState();
+  ConsumerState<LaptopBrowserScreen> createState() => _LaptopBrowserScreenState();
 }
 
-class _LaptopBrowserScreenState extends State<LaptopBrowserScreen> {
+/// Search-bar presentation per node (query line + page title); body text comes
+/// from the node itself.
+const _browserMeta = <String, ({String query, String title})>{
+  'ch4_browser_intro': (query: 'History', title: 'Safari — History'),
+  'ch4_search_runoff': (
+    query: 'paper mill runoff contamination symptoms',
+    title: 'Public health forum — 3 posts',
+  ),
+  'ch4_search_mill_closure': (
+    query: 'Millhaven Grant family mill closure 1998',
+    title: 'Millhaven Register (scan) — Mill Closure',
+  ),
+  'ch4_search_drowning': (
+    query: 'Danny Marsh canal drowning 2006',
+    title: 'ARCHIVE: Search called off after nine days',
+  ),
+  'ch4_search_cancer_cluster': (
+    query: 'low row cancer cluster',
+    title: 'Search: low row cancer cluster — 0 results',
+  ),
+  'ch5_search_birth_records': (
+    query: 'Holt Millhaven county birth records',
+    title: 'County Records Portal — Search',
+  ),
+};
+
+class _LaptopBrowserScreenState extends ConsumerState<LaptopBrowserScreen> {
   _HistoryEntry? _activeEntry;
 
-  static const _history = [
-    _HistoryEntry(
-      id: 'h1',
-      query: 'canal runoff illness millhaven low row',
-      pageTitle: 'Search: canal runoff illness millhaven — Results',
-      date: 'Sep 17',
-      type: 'search',
-      locked: false,
-      content: [
-        _PageItem(headline: 'Millhaven Register: Illness Cluster on Low Row — Residents Speak Out (2022)', body: 'Residents of Low Row have reported an unusual concentration of respiratory illness...'),
-        _PageItem(headline: 'County Health Dept: No Evidence of Environmental Cause (2022)', body: 'Officials said water testing showed levels within acceptable ranges...'),
-        _PageItem(headline: 'Grant Paper Mill — Wikipedia', body: 'The Grant Paper Mill (est. 1907) operated in Millhaven until partial closure in 1995...'),
-      ],
-      evidencePhrases: ['canal runoff', 'Low Row'],
-    ),
-    _HistoryEntry(
-      id: 'h2',
-      query: 'paper mill drum disposal 1990s regulations',
-      pageTitle: 'EPA Archive: Drum Disposal Compliance 1985–2000',
-      date: 'Sep 15',
-      type: 'article',
-      locked: false,
-      content: [
-        _PageItem(headline: 'EPA Circular 8R-1995: Hazardous Drum Disposal Requirements', body: 'Mills operating chemical treatment processes were required to file annual disposal audits with county...'),
-        _PageItem(headline: 'Millhaven County Audit Filing — Grant Paper Mill (1996) — FILED LATE', body: 'Remediation report signed off on 14 March 1996. Countersigned: T. Reid — Maintenance Lead.'),
-      ],
-      evidencePhrases: ['T. Reid — Maintenance Lead'],
-    ),
-    _HistoryEntry(
-      id: 'h3',
-      query: 'danny marsh millhaven drowning 1999',
-      pageTitle: 'Search: danny marsh millhaven — Results',
-      date: 'Sep 10',
-      type: 'search',
-      locked: false,
-      content: [
-        _PageItem(headline: 'Millhaven Register Archive: Local Teen Drowns in Canal (Sep 4, 1999)', body: '"Daniel Marsh, 16, was reported missing Saturday evening. His body was recovered Sunday..."'),
-        _PageItem(headline: 'Millhaven Fire Dept Memorial — Danny Marsh', body: 'A bench was dedicated in 2001 at the canal park in memory of Daniel Marsh...'),
-      ],
-      evidencePhrases: ['Daniel Marsh, 16, was reported missing'],
-    ),
-    _HistoryEntry(
-      id: 'h4',
-      query: 'millhaven county birth records 1982 1983',
-      pageTitle: 'County Records Portal — Search',
-      date: 'Sep 9',
-      type: 'search',
-      locked: false,
-      content: [
-        _PageItem(headline: 'Search Results: Raymond Holt — No Birth Record Found', body: 'No record matching "Raymond Holt" born 1982–1983 in Millhaven County. Suggest broadening search...'),
-      ],
-      evidencePhrases: ['No record matching "Raymond Holt"'],
-    ),
-    _HistoryEntry(
-      id: 'h5', query: '—', pageTitle: 'Locked — requires investigation',
-      date: '--', type: 'search', locked: true, content: [], evidencePhrases: [],
-    ),
-  ];
+  void _select(_HistoryEntry e) {
+    ref.read(gameControllerProvider.notifier).viewNode(e.id);
+    setState(() => _activeEntry = e);
+  }
+
+  List<_HistoryEntry> _historyFrom(List<StoryNode> nodes) => [
+        for (final n in nodes)
+          if (n.nodeId != 'ch4_browser_intro') // intro is ambience, not a row
+            _HistoryEntry(
+              id: n.nodeId,
+              query: _browserMeta[n.nodeId]?.query ?? n.nodeId,
+              pageTitle: _browserMeta[n.nodeId]?.title ?? 'Result',
+              date: '',
+              type: 'search',
+              locked: false,
+              content: [
+                _PageItem(
+                  headline: _browserMeta[n.nodeId]?.title ?? 'Result',
+                  body: n.content ?? '',
+                ),
+              ],
+              evidencePhrases: const [],
+            ),
+      ];
 
   @override
   Widget build(BuildContext context) {
+    // Entering the browser views the Ch4 intro node, which unlocks the
+    // four authored searches on first visit.
+    final nodes =
+        ref.watch(unlockedNodesProvider(device: 'laptop', app: 'browser'));
+    if (nodes.any((n) => n.nodeId == 'ch4_browser_intro') &&
+        !ref.watch(nodeViewedProvider('ch4_browser_intro'))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) =>
+          ref.read(gameControllerProvider.notifier).viewNode('ch4_browser_intro'));
+    }
+    final _history = _historyFrom(nodes);
     return Scaffold(
       backgroundColor: const Color(0xFF1A1A28),
       body: Column(
@@ -91,7 +97,7 @@ class _LaptopBrowserScreenState extends State<LaptopBrowserScreen> {
               duration: const Duration(milliseconds: 250),
               child: _activeEntry != null
                   ? _PageView(entry: _activeEntry!)
-                  : _HistoryView(history: _history, onSelect: (e) => setState(() => _activeEntry = e)),
+                  : _HistoryView(history: _history, onSelect: _select),
             ),
           ),
         ],

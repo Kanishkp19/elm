@@ -1,60 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
-import 'dart:math' as math;
 
 // ── Smartwatch GPS Map ─────────────────────────────────────────────────────────
-// Stylized map of Millhaven with route trail and location pins.
-// Day-range selector to filter displayed routes.
-class SmartwatchGpsScreen extends StatefulWidget {
+// Pins = unlocked Ch3 `gps` nodes. Map coordinates and day grouping are
+// presentation-only (schema has no geo data), keyed by node_id. Tapping a pin
+// marks it viewed — Pin 2 retroactively unlocks the stakeout voice memo, Pin 3
+// pins the HR-spike card to the board.
+class SmartwatchGpsScreen extends ConsumerStatefulWidget {
   const SmartwatchGpsScreen({super.key});
   @override
-  State<SmartwatchGpsScreen> createState() => _SmartwatchGpsScreenState();
+  ConsumerState<SmartwatchGpsScreen> createState() => _SmartwatchGpsScreenState();
 }
 
-class _SmartwatchGpsScreenState extends State<SmartwatchGpsScreen> {
-  int _selectedDay = 3; // Index into _days
+/// Map placement + day filter per pin node. Day indices follow the content
+/// doc: Day 1 / 3 / 6 / 9 / 11 (two pins share Day 3).
+const _pinMeta = <String, ({String label, String sublabel, String time, String duration, double x, double y, int day, bool flagged})>{
+  'ch3_gps_pin_01': (label: "Fenn's Diner", sublabel: 'Millhaven Rd', time: '9:47 PM', duration: '2h 05m', x: 0.35, y: 0.38, day: 0, flagged: false),
+  'ch3_gps_pin_02': (label: "Fenn's Diner", sublabel: 'Voice memo logged', time: '9:31 PM', duration: '2h 33m', x: 0.37, y: 0.40, day: 1, flagged: false),
+  'ch3_gps_pin_03': (label: 'FLAGGED — HR spike', sublabel: '61→134bpm / 90s', time: '11:58 PM', duration: '—', x: 0.40, y: 0.36, day: 1, flagged: true),
+  'ch3_gps_pin_04': (label: "Fenn's Diner", sublabel: 'Millhaven Rd', time: '8:15 PM', duration: '2h 25m', x: 0.35, y: 0.38, day: 2, flagged: false),
+  'ch3_gps_pin_05': (label: "Fenn's Diner", sublabel: 'Longest session', time: '9:02 PM', duration: '4h 13m', x: 0.36, y: 0.39, day: 3, flagged: false),
+  'ch3_gps_pin_06': (label: 'Canal trailhead', sublabel: 'No return visit', time: '—', duration: '14m', x: 0.55, y: 0.68, day: 4, flagged: false),
+};
+
+class _SmartwatchGpsScreenState extends ConsumerState<SmartwatchGpsScreen> {
+  int _selectedDay = 1; // Day 3 — where the hook lives
   _GpsPin? _selectedPin;
 
-  static const _days = ['Sep 14', 'Sep 17', 'Sep 18', 'Sep 20', 'Sep 21'];
+  static const _days = ['Day 1', 'Day 3', 'Day 6', 'Day 9', 'Day 11'];
 
-  // TODO(backend): load GPS data from story engine
-  static const _pins = [
-    _GpsPin(
-      id: 'diner_1', label: "Ray's Diner", sublabel: 'Main St',
-      time: '11:21 PM', duration: '3h 42m',
-      x: 0.35, y: 0.38, type: _PinType.normal, dayIndices: [0, 1, 2, 3],
-    ),
-    _GpsPin(
-      id: 'canal', label: 'Low Row Canal', sublabel: 'South Millhaven',
-      time: '11:58 PM', duration: '0h 22m',
-      x: 0.55, y: 0.68, type: _PinType.flagged, dayIndices: [0],
-    ),
-    _GpsPin(
-      id: 'hospital', label: 'Millhaven Medical', sublabel: 'County Road',
-      time: '2:14 PM', duration: '0h 55m',
-      x: 0.72, y: 0.28, type: _PinType.normal, dayIndices: [2],
-    ),
-    _GpsPin(
-      id: 'unit114', label: 'Unit 114 — Auction', sublabel: 'Municipal Lot',
-      time: '9:04 AM', duration: '1h 12m',
-      x: 0.22, y: 0.55, type: _PinType.normal, dayIndices: [3],
-    ),
-    _GpsPin(
-      id: 'mill_finale', label: 'Old Mill — Storage', sublabel: 'Mill Road (UNREPORTED)',
-      time: '11:47 PM', duration: '—',
-      x: 0.62, y: 0.48, type: _PinType.finale, dayIndices: [4],
-      // This pin deliberately withheld until Ch.10 — appears as surprise reveal
-    ),
-  ];
+  List<_GpsPin> _pinsFor(int day) {
+    final nodes = ref.watch(unlockedNodesProvider(device: 'watch', app: 'gps'));
+    return [
+      for (final n in nodes)
+        if (_pinMeta[n.nodeId] case final m? when m.day == day)
+          _GpsPin(
+            id: n.nodeId,
+            label: m.label, sublabel: m.sublabel,
+            time: m.time, duration: m.duration,
+            x: m.x, y: m.y,
+            type: m.flagged ? _PinType.flagged : _PinType.normal,
+            dayIndices: [m.day],
+          ),
+    ];
+  }
 
-  List<_GpsPin> get _visiblePins =>
-      _pins.where((p) => p.dayIndices.contains(_selectedDay)).toList();
+  void _tapPin(_GpsPin p) {
+    ref.read(gameControllerProvider.notifier).viewNode(p.id);
+    setState(() => _selectedPin = _selectedPin?.id == p.id ? null : p);
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Entering the map views the watch intro node once, unlocking the pins
+    // and the watch device itself.
+    if (!ref.watch(nodeViewedProvider('ch3_watch_intro')) &&
+        ref.watch(unlockedNodesProvider(device: 'watch', app: 'gps'))
+            .any((n) => n.nodeId == 'ch3_watch_intro')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) =>
+          ref.read(gameControllerProvider.notifier).viewNode('ch3_watch_intro'));
+    }
+    final visiblePins = _pinsFor(_selectedDay);
+
     return Scaffold(
       backgroundColor: AppColors.watchBg,
       body: Column(
@@ -68,10 +80,10 @@ class _SmartwatchGpsScreenState extends State<SmartwatchGpsScreen> {
               children: [
                 // Map surface
                 _MapCanvas(
-                  pins: _visiblePins,
+                  pins: visiblePins,
                   selectedPin: _selectedPin,
                   selectedDay: _selectedDay,
-                  onPinTap: (p) => setState(() => _selectedPin = _selectedPin?.id == p.id ? null : p),
+                  onPinTap: _tapPin,
                 ),
 
                 // Pin detail card

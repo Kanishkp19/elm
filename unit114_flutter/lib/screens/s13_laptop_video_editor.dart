@@ -1,36 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
 import 'dart:math' as math;
 
 // ── Laptop Video Editor Sim ────────────────────────────────────────────────────
-// Clip bin / timeline + preview player. Corrupted clip has glitch treatment.
-class LaptopVideoEditorScreen extends StatefulWidget {
+// Clip bin = unlocked `video` nodes (Ch4). The corrupted clip's repaired state
+// is the `untitled07_repaired` story flag, set by the Ch6 three-device puzzle.
+class LaptopVideoEditorScreen extends ConsumerStatefulWidget {
   const LaptopVideoEditorScreen({super.key});
   @override
-  State<LaptopVideoEditorScreen> createState() => _LaptopVideoEditorScreenState();
+  ConsumerState<LaptopVideoEditorScreen> createState() =>
+      _LaptopVideoEditorScreenState();
 }
 
-class _LaptopVideoEditorScreenState extends State<LaptopVideoEditorScreen>
-    with TickerProviderStateMixin {
+/// Clip-bin display names per node (filename style); transcript/description
+/// comes from the node content.
+const _clipMeta = <String, String>{
+  'ch4_clip_millworker': 'interview_millworker_01.mp4',
+  'ch4_clip_flyer': 'bulletin_board_flyer.mp4',
+  'ch4_clip_canal': 'canal_bwalk.mp4',
+  'ch4_clip_corrupted': 'UNTITLED_07.mp4 — [repair required]',
+  'ch6_puzzle_repair': 'REPAIR PROMPT — enter source timestamp',
+  'ch6_recovered_footage': 'UNTITLED_07.mp4 — RECOVERED',
+};
+
+class _LaptopVideoEditorScreenState
+    extends ConsumerState<LaptopVideoEditorScreen> with TickerProviderStateMixin {
   int _selectedClipIndex = 0;
   bool _isPlaying = false;
   double _playPosition = 0;
   bool _glitching = false;
 
-  // TODO(backend): load repair state from story engine
-  bool _corruptedClipRepaired = false;
-
   late AnimationController _glitchCtrl;
   late AnimationController _playCtrl;
 
-  static const _clips = [
-    _VideoClip(id: 'c1', label: 'Diner exterior — night', duration: '2:14', corrupted: false),
-    _VideoClip(id: 'c2', label: 'Canal — daylight survey', duration: '3:47', corrupted: false),
-    _VideoClip(id: 'c3', label: 'INT. Unit 114 — initial survey', duration: '0:58', corrupted: false),
-    _VideoClip(id: 'c4', label: 'CORRUPTED — [repair required]', duration: '1:23', corrupted: true),
-  ];
+  List<_VideoClip> _clipsFrom(List<StoryNode> nodes) => [
+        for (final n in nodes)
+          _VideoClip(
+            id: n.nodeId,
+            label: _clipMeta[n.nodeId] ?? (n.content ?? 'clip'),
+            duration: '',
+            corrupted: n.nodeId == 'ch4_clip_corrupted',
+          ),
+      ];
 
   @override
   void initState() {
@@ -43,7 +59,12 @@ class _LaptopVideoEditorScreenState extends State<LaptopVideoEditorScreen>
   @override
   void dispose() { _glitchCtrl.dispose(); _playCtrl.dispose(); super.dispose(); }
 
+  List<_VideoClip> _clips = const [];
+
   void _selectClip(int i) {
+    // Viewing a clip node fires its effects (e.g. corrupted clip pins the
+    // "unrecoverable (for now)" card; recovered footage sets hr_spike_resolved).
+    ref.read(gameControllerProvider.notifier).viewNode(_clips[i].id);
     setState(() {
       _selectedClipIndex = i;
       _isPlaying = false;
@@ -54,7 +75,8 @@ class _LaptopVideoEditorScreenState extends State<LaptopVideoEditorScreen>
 
   void _togglePlay() {
     final clip = _clips[_selectedClipIndex];
-    if (clip.corrupted && !_corruptedClipRepaired) {
+    final repaired = ref.read(hasFlagProvider('untitled07_repaired'));
+    if (clip.corrupted && !repaired) {
       // Glitch effect
       _triggerGlitch();
       return;
@@ -76,6 +98,19 @@ class _LaptopVideoEditorScreenState extends State<LaptopVideoEditorScreen>
 
   @override
   Widget build(BuildContext context) {
+    _clips = _clipsFrom(
+        ref.watch(unlockedNodesProvider(device: 'laptop', app: 'video')));
+    final _corruptedClipRepaired = ref.watch(hasFlagProvider('untitled07_repaired'));
+    if (_clips.isEmpty) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF141420),
+        body: Center(
+          child: Text('No project files found',
+              style: TextStyle(color: Colors.white38)),
+        ),
+      );
+    }
+    if (_selectedClipIndex >= _clips.length) _selectedClipIndex = 0;
     final selectedClip = _clips[_selectedClipIndex];
 
     return Scaffold(
