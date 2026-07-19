@@ -1,0 +1,90 @@
+[
+  {
+    "node_id": "ch5_email_intake",
+    "type": "document",
+    "device": "laptop",
+    "app": "email",
+    "chapter": 5,
+    "thread_id": "records_office",
+    "sender": "b_ferris",
+    "content": "RE: Records Request #4471-B — 'Ms. Cole, per your request, please find attached the intake form on file for the individual you referenced. Note our office cannot release full medical history without patient consent per HIPAA; the attached is limited to the administrative intake sheet from his most recent physical, which is public per the county's own retention-disclosure policy for licensed food-service handlers.' — B. Ferris, Records Office. Attachment: intake_scan_004.pdf",
+    "unlock_condition": { "requires_flags": ["ch4_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch5_started", "got_intake_email"],
+      "unlock_nodes": ["ch5_intake_form"]
+    }
+  },
+  {
+    "node_id": "ch5_intake_form",
+    "type": "document",
+    "device": "laptop",
+    "app": "email",
+    "chapter": 5,
+    "content": "intake_scan_004.pdf — Name: Raymond A. Holt. DOB: March 4, 1991. Address: Fenn's Diner apt. above, Millhaven. Signature at bottom, handwritten.",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch5_email_intake"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_intake_form", "has_holt_signature"],
+      "unlock_nodes": ["ch5_search_birth_records"],
+      "pin_to_board": {
+        "label": "Intake form — Raymond A. Holt, DOB 3/4/1991",
+        "connects_to": ["ch2_r_resolves"]
+      }
+    }
+  },
+  {
+    "node_id": "ch5_search_birth_records",
+    "type": "document",
+    "device": "laptop",
+    "app": "browser",
+    "chapter": 5,
+    "content": "New search available: 'Holt Millhaven county birth records'. Result: zero matches for a Raymond Holt born in 1991 anywhere in the county.",
+    "unlock_condition": {
+      "requires_flags": ["saw_intake_form"]
+    },
+    "on_view_effects": {
+      "set_flags": ["no_holt_birth_record"],
+      "pin_to_board": {
+        "label": "No birth record — 'Raymond Holt, 1991' doesn't exist",
+        "connects_to": ["ch5_intake_form"]
+      }
+    }
+  },
+  {
+    "node_id": "ch5_puzzle_signature",
+    "type": "puzzle",
+    "device": "laptop",
+    "app": "email",
+    "chapter": 5,
+    "content": "Signature cross-reference: compare the intake form's handwritten signature (pinch-zoom) against the handwriting sample from the 2006 missing-person composite in the Danny Marsh article sidebar. The signatures match.",
+    "unlock_condition": {
+      "requires_flags": [
+        "no_holt_birth_record",
+        "has_holt_signature",
+        "has_marsh_handwriting_sample"
+      ]
+    },
+    "on_view_effects": {
+      "set_flags": ["signatures_matched"],
+      "unlock_nodes": ["ch5_board_split"]
+    }
+  },
+  {
+    "node_id": "ch5_board_split",
+    "type": "board_update",
+    "device": "system",
+    "chapter": 5,
+    "content": "The 'Ray Holt' pin visually splits into two overlapping cards: 'Ray Holt (public identity)' and '??? (true identity, unconfirmed)'. Strings still loose — not yet connected to 'Danny Marsh'.",
+    "unlock_condition": {
+      "requires_flags": ["signatures_matched"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ray_identity_split", "ch5_complete"],
+      "pin_to_board": {
+        "label": "??? (true identity, unconfirmed)",
+        "connects_to": ["ch2_r_resolves", "ch5_puzzle_signature"]
+      }
+    }
+  }
+]

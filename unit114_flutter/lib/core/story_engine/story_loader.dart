@@ -15,6 +15,7 @@ class StoryLoader {
     'assets/story_data/chapter_02.json',
     'assets/story_data/chapter_03.json',
     'assets/story_data/chapter_04.json',
+    'assets/story_data/chapter_05.json',
   ];
 
   Future<List<StoryNode>> loadNodes(List<String> assetPaths) async {
