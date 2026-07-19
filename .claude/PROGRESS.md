@@ -38,9 +38,17 @@
   Ch1-6. Validation suite green (unique ids, no dangling refs, no orphaned
   flags/devices, fixpoint reachability).
 
+- **Group 3 — Riverpod state layer: COMPLETE** (e263cde core, 9023f3c phone,
+  30086ed laptop, 3380f13 browser/video/watch-GPS/dashcam). All screens with
+  authored nodes read from unlockedNodes + scoped selectors; presentation
+  metadata (map coords, mail chrome, session rows) in per-screen const maps
+  keyed by node_id. s15 biometric + s17/s18 notebook wait on Ch7+ content.
+
 ## In progress
-- Wire s12 browser, s13 video editor, s14 watch GPS, s16 dashcam to their
-  now-real Ch3-6 nodes — same Consumer pattern as s04-s11.
+- Group 4: evidence board (s19) — wire pins/connections to GameSave.boardPins
+  (persisted since Group 2, written by GameController.viewNode), reorganize
+  animation triggered by `board_reorg_ch6` flag per TRD §7 (~1.5s implicit
+  animation, not a snap).
 
 ## Dependency flags (raised with user, per their instruction)
 - Group 5 PuzzleWidget interface NOT implemented yet → Ch5/Ch6 puzzle nodes
