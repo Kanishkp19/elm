@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/state/game_controller.dart';
 import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
+import '../widgets/puzzle_widget.dart';
 import 'dart:math' as math;
 
 // ── Laptop Video Editor Sim ────────────────────────────────────────────────────
@@ -126,19 +127,30 @@ class _LaptopVideoEditorScreenState
                 // ── Preview player ─────────────────────────────────────────
                 Expanded(
                   flex: 3,
-                  child: _PreviewPlayer(
-                    clip: selectedClip,
-                    isPlaying: _isPlaying,
-                    position: _playPosition,
-                    glitching: _glitching,
-                    repaired: _corruptedClipRepaired,
-                    onTogglePlay: _togglePlay,
-                    onScrub: (v) {
-                      setState(() => _playPosition = v);
-                      _playCtrl.stop();
-                      setState(() => _isPlaying = false);
-                    },
-                  ),
+                  child: Stack(children: [
+                    _PreviewPlayer(
+                      clip: selectedClip,
+                      isPlaying: _isPlaying,
+                      position: _playPosition,
+                      glitching: _glitching,
+                      repaired: _corruptedClipRepaired,
+                      onTogglePlay: _togglePlay,
+                      onScrub: (v) {
+                        setState(() => _playPosition = v);
+                        _playCtrl.stop();
+                        setState(() => _isPlaying = false);
+                      },
+                    ),
+                    // Repair prompt overlays the corrupted clip once the Ch6
+                    // puzzle node is unlocked (dashcam timestamp found).
+                    if (selectedClip.corrupted &&
+                        !_corruptedClipRepaired &&
+                        _clips.any((c) => c.id == 'ch6_puzzle_repair'))
+                      Positioned(
+                        left: 16, right: 16, bottom: 16,
+                        child: PuzzleWidget(puzzleNodeId: 'ch6_puzzle_repair'),
+                      ),
+                  ]),
                 ),
 
                 // ── Clip bin / timeline ────────────────────────────────────

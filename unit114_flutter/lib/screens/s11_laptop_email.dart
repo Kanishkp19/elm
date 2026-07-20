@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/puzzles/puzzle_spec.dart';
 import '../core/state/game_controller.dart';
 import '../core/story_engine/story_node.dart';
 import '../theme/app_colors.dart';
-import '../widgets/shared_widgets.dart';
+import '../widgets/puzzle_widget.dart';
 
 // ── Laptop Email Client ────────────────────────────────────────────────────────
 // Inbox = unlocked `email` nodes. Node content is the body; a presentation map
@@ -319,6 +320,10 @@ class _ReadingView extends StatelessWidget {
   final VoidCallback onBack;
   final void Function(_Attachment) onOpenAttachment;
 
+  /// Emails whose node is a registered puzzle render the shared PuzzleWidget
+  /// inline below the body (TRD §5).
+  bool get _hasPuzzle => puzzleSpecs.containsKey(email.id);
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -361,6 +366,12 @@ class _ReadingView extends StatelessWidget {
               Text(email.body, style: GoogleFonts.sora(
                 fontSize: 14, color: Colors.white.withOpacity(0.8), height: 1.7,
               )),
+
+              // Inline puzzle (redaction match, signature comparison)
+              if (_hasPuzzle) ...[
+                const SizedBox(height: 20),
+                PuzzleWidget(puzzleNodeId: email.id),
+              ],
 
               // Attachments
               if (email.attachments.isNotEmpty) ...[
