@@ -44,11 +44,27 @@
   metadata (map coords, mail chrome, session rows) in per-screen const maps
   keyed by node_id. s15 biometric + s17/s18 notebook wait on Ch7+ content.
 
+- **Group 4 — evidence board: COMPLETE** (35e8724). s19 renders pins/strings
+  from GameSave.boardPins/boardConnections; drags persist exact positions
+  (movePin); story reorgs one-shot via GameSave.appliedBoardReorgs +
+  applyBoardReorg (layout const `_reorgLayouts['board_reorg_ch6']` in s19),
+  AnimatedPositioned tween 1.5s per TRD §7. 4 tests.
+- **Group 5 — puzzle system: COMPLETE** (c383a7a). `lib/core/puzzles/`:
+  PuzzleSpec sealed registry (CipherDecode/PhotoMetadata/AudioReconstruction/
+  TimelineSort) keyed by node_id — story JSON stays mechanics-free by design;
+  PuzzleController family (autoDispose; uses ref.read of game state at build
+  to avoid dispose-during-mutation) implements TRD §5 contract: requestHint
+  (3 tiers, persisted = PRD §6 metric), solve→viewNode fires authored
+  effects; kill-app-mid-puzzle restore tested. Shared PuzzleWidget in
+  `lib/widgets/` (hint panel + 4 mechanic bodies), hosted inline in s11 email
+  (redaction/signature) + s13 video editor (repair overlay when
+  ch6_puzzle_repair unlocks). 6 tests. NOTE: ch8_timeline spec pre-registered
+  but its node lands with the Ch7-10 content pass.
+
 ## In progress
-- Group 4: evidence board (s19) — wire pins/connections to GameSave.boardPins
-  (persisted since Group 2, written by GameController.viewNode), reorganize
-  animation triggered by `board_reorg_ch6` flag per TRD §7 (~1.5s implicit
-  animation, not a snap).
+- Group 6: flutter_local_notifications — package NOT yet in pubspec (check
+  Dart 3.10.3 compat before adding), story-flag triggers, randomized delay
+  window, deep-link tap-to-open per design.md §21.
 
 ## Dependency flags (raised with user, per their instruction)
 - Group 5 PuzzleWidget interface NOT implemented yet → Ch5/Ch6 puzzle nodes
