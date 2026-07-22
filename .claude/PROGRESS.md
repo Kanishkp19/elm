@@ -3,91 +3,84 @@
 ## Done
 - Toolchain: Dart 3.10.3-compatible codegen stack resolved & verified
   (see memory `unit114-dep-resolution`).
-- **Group 1 — story engine: COMPLETE** (commit 90d98e4). `lib/core/story_engine/`,
-  Ch1-2 slice JSON, 11 tests.
-- **Group 2 — persistence: COMPLETE** (commit ca5940e). Isar GameSave +
+- **Group 1 — story engine: COMPLETE** (90d98e4). `lib/core/story_engine/`,
+  node graph + evaluator + loader, 11 tests.
+- **Group 2 — persistence: COMPLETE** (ca5940e). Isar GameSave +
   SaveRepository + mapper, 6 tests.
-- **Group 3 — Riverpod state layer: core + phone + laptop COMPLETE.**
-  - e263cde: `lib/core/state/` — isar/saveRepository/storyEngine providers
-    (keepAlive), GameController (viewNode/recordScreen/setHintTier/
-    chooseDialogue/newGame), scoped selectors (unlockedNodes/hasFlag/
-    nodeViewed/deviceUnlocked). ProviderScope in main. 6 tests.
-  - 9023f3c: phone screens wired (s04 lock → viewNode on solve, passcode 0417
-    per gameplay_design; s05 home → live badges; s06 list → threads from
-    nodes; s07 thread → messages from nodes, mark-viewed w/ typing indicator
-    on chain-unlock, pin via re-view; s08 gallery; s09 voicememo).
-  - 30086ed: laptop desktop (intro auto-view, live Mail badge) + email
-    (inbox from nodes, `_mailMeta` chrome map).
-  - Remaining device screens (browser/video/watch/dashcam/notebook) get wired
-    as their chapters' JSON lands — same pattern.
-- **Story content conversion (Ch3-6 from chapters_3_10_content.md): Ch3+Ch4 done.**
-  - 6f0b77c: chapter_03.json — watch GPS intro+6 pins; retroactive voice-memo
-    unlock = `requires_nodes_viewed: [ch3_gps_pin_02]` (schema supports it,
-    no workaround needed); HR-spike board pin; diner cutscene.
-  - 08a0c80: chapter_04.json — 4 browser searches, article draft, 4 video
-    clips (corrupted UNTITLED_07 hook), memorial flashback. PLUS
-    test/story_data_validation_test.dart: unique ids, no dangling refs,
-    no orphaned flags/devices, full fixpoint reachability, Ch8 timeline
-    items. Loader now ships Ch1-4.
-
-- **Story content conversion Ch3-6: ALL FOUR DONE** (6f0b77c, 08a0c80,
-  a6e171f Ch5 — intake email/form, birth-index dead search, signature puzzle,
-  identity-split board node; 44136a3 Ch6 — 6 dashcam sessions, Day-3 gated on
-  saw_hr_spike+found_corrupted_clip, three-device repair puzzle, recovered
-  footage, `board_reorg_ch6` flag = Group 4 animation trigger). Loader ships
-  Ch1-6. Validation suite green (unique ids, no dangling refs, no orphaned
-  flags/devices, fixpoint reachability).
-
 - **Group 3 — Riverpod state layer: COMPLETE** (e263cde core, 9023f3c phone,
-  30086ed laptop, 3380f13 browser/video/watch-GPS/dashcam). All screens with
-  authored nodes read from unlockedNodes + scoped selectors; presentation
-  metadata (map coords, mail chrome, session rows) in per-screen const maps
-  keyed by node_id. s15 biometric + s17/s18 notebook wait on Ch7+ content.
-
+  30086ed laptop, 3380f13 browser/video/watch-GPS/dashcam). `lib/core/state/`:
+  isar/saveRepository/storyEngine providers (keepAlive), GameController
+  (viewNode/recordScreen/setHintTier/chooseDialogue/newGame/movePin/
+  applyBoardReorg), scoped selectors. All screens with authored nodes read
+  from unlockedNodes; presentation metadata in per-screen const maps keyed by
+  node_id. s15 biometric + s17/s18 notebook were pending Ch7+ content (now
+  available — see "Next steps").
+- **Story content Ch3-6: COMPLETE** (6f0b77c/08a0c80/a6e171f/44136a3).
+  chapter_03..06.json; validation suite green. Loader ships Ch1-6.
 - **Group 4 — evidence board: COMPLETE** (35e8724). s19 renders pins/strings
-  from GameSave.boardPins/boardConnections; drags persist exact positions
-  (movePin); story reorgs one-shot via GameSave.appliedBoardReorgs +
-  applyBoardReorg (layout const `_reorgLayouts['board_reorg_ch6']` in s19),
-  AnimatedPositioned tween 1.5s per TRD §7. 4 tests.
+  from GameSave; drag persists exact positions (movePin); story reorgs
+  one-shot via appliedBoardReorgs + applyBoardReorg, AnimatedPositioned 1.5s
+  (TRD §7). 4 tests.
 - **Group 5 — puzzle system: COMPLETE** (c383a7a). `lib/core/puzzles/`:
-  PuzzleSpec sealed registry (CipherDecode/PhotoMetadata/AudioReconstruction/
-  TimelineSort) keyed by node_id — story JSON stays mechanics-free by design;
-  PuzzleController family (autoDispose; uses ref.read of game state at build
-  to avoid dispose-during-mutation) implements TRD §5 contract: requestHint
-  (3 tiers, persisted = PRD §6 metric), solve→viewNode fires authored
-  effects; kill-app-mid-puzzle restore tested. Shared PuzzleWidget in
-  `lib/widgets/` (hint panel + 4 mechanic bodies), hosted inline in s11 email
-  (redaction/signature) + s13 video editor (repair overlay when
-  ch6_puzzle_repair unlocks). 6 tests. NOTE: ch8_timeline spec pre-registered
-  but its node lands with the Ch7-10 content pass.
+  PuzzleSpec sealed registry (4 types, TRD §5) keyed by node_id;
+  PuzzleController family (TRD §5 contract: requestHint 3 tiers persisted,
+  solve→viewNode fires effects; kill-app restore tested). Shared PuzzleWidget
+  in `lib/widgets/`, hosted in s11 email + s13 video editor. 6 tests.
+- **Group 6 — live notifications: COMPLETE** (1148aa5, Option A in-app overlay
+  per TRD §6 / design §21, no new deps). `lib/core/notifications/`:
+  NotificationController (keepAlive) — FIFO queue, randomized 2-6s delay,
+  routeForNode deep-links via device/app/thread. GameController.viewNode
+  enqueues newly-unlocked MESSAGE nodes only (docs/photos = badge-only).
+  MaterialApp.builder `_NotificationHost` reuses NotificationBannerOverlay;
+  tap → appRouter.go(route), swipe → dismiss (stays unread). 7 tests.
+
+## Test status
+- **47/47 passing** (100%) as of Group 6 commit. Suites: story_engine,
+  persistence, game_controller, story_data_validation, evidence_board,
+  puzzle, notification, widget_test.
+- NOTE: notification_test uses real Timer delays (~30s total). Fine for now;
+  could inject a clock if suite speed matters later.
 
 ## In progress
-- Group 6: flutter_local_notifications — package NOT yet in pubspec (check
-  Dart 3.10.3 compat before adding), story-flag triggers, randomized delay
-  window, deep-link tap-to-open per design.md §21.
-
-## Dependency flags (raised with user, per their instruction)
-- Group 5 PuzzleWidget interface NOT implemented yet → Ch5/Ch6 puzzle nodes
-  authored as plain `puzzle` nodes w/ flags only; puzzle-specific data shape
-  (solution values etc.) to be added when Group 5 defines it. User told to
-  flag rather than guess — done, proceeding with flags-only.
+- **Chapter 7-10 JSON conversion** (authorized). Convert chapters_3_10_content.md
+  Ch7-10 → chapter_07..10.json, same rules as Ch3-6 pass. Then run full
+  validation across ALL 10 chapters.
 
 ## Next steps (in order)
-1. Wire s12/s13/s14/s16 to Ch3-6 nodes (finishes Group 3 for authored content;
-   s15 biometric + s17/s18 notebook wait on Ch7+ content).
-2. Group 4: evidence board Isar wiring + reorganize animation (TRD §7,
-   trigger = board_reorg_ch6 flag).
-3. Group 5: PuzzleWidget interface + 4 types; back-fill puzzle node data.
-4. Group 6: notifications. 5. Group 7: endgame (needs Ch7-10 content pass —
-   NOT converted yet per user instruction).
+1. chapter_07.json (The Old Report) — notebook decode pages, locked-folder
+   filename unlock (REID), remediation doc. Commit + validate.
+2. chapter_08.json (Twenty Years) — 5-item timeline puzzle node
+   (`ch8_timeline` spec ALREADY registered in puzzle_spec.dart — match its
+   item ids/order), re-cut flashback, full board reorg.
+3. chapter_09.json (Who's Been Texting You) — burner-trace puzzle, hidden
+   phone thread, centerpiece exchange. Define branching flags here (Ch10
+   endings read them).
+4. chapter_10.json (Unit 114 finale) — withheld GPS pin, evidence curation
+   groupings, 3 endings (A/B/C). Cross-check ending resolution against what
+   Group 7 will read.
+5. Add Ch7-10 to StoryLoader.chapterAssets; full validation suite green.
+6. **Group 7 — endgame**: evidence curation state (s24) + branching-ending
+   resolution (A/B/C) reading accumulated flags. Uses Ch10 content.
+7. Wire remaining content-pending screens: s15 biometric, s17 notebook viewer,
+   s18 notebook decode — same Consumer pattern as s04-s16.
 
-## Open design decisions
+## Dependency flags / design decisions (settled)
 - GameState (Sets) vs GameSave (Lists) mapper — settled (Group 2).
-- Screens with no nodes yet render empty-state from providers (user chose
-  content-conversion path instead of mock retention).
+- Puzzle payloads live in code (puzzle_spec.dart), not story JSON — writers
+  own narrative, not mechanics. Puzzle nodes in JSON are plain `puzzle` type
+  w/ flags; spec registered by node_id.
+- Notifications: in-app overlay (Option A), not flutter_local_notifications —
+  matches TRD §6 "offline-playable, custom overlay"; user-approved.
+- ch8_timeline puzzle spec pre-registered before its node existed — Ch8 JSON
+  MUST use node_id `ch8_timeline` and the item ids in puzzle_spec.dart.
 
 ## RESUME HERE (if session ended)
-- Ch5/Ch6 JSON: follow chapter_03/04 file style exactly; validation suite
-  (`test/story_data_validation_test.dart`) must stay green — it enforces
-  refs/flags/reachability. Add each file to StoryLoader.chapterAssets.
-- `flutter test` green before each commit. Commit per chapter.
+- Next unit: chapter_07.json. Follow chapter_05/06.json file style exactly.
+- Flag naming: `chN_started` / `chN_complete` gate chapters; content flags are
+  descriptive snake_case (saw_*, has_*, *_solved, *_identified). Every
+  cross-device ref = explicit requires_flags / requires_nodes_viewed.
+- After each chapter: add to StoryLoader.chapterAssets, run
+  `flutter test test/story_data_validation_test.dart`, commit per chapter.
+- Ch8 timeline node MUST match ch8_timeline spec (puzzle_spec.dart).
+- Ch9/10 branching flags: define them in JSON as set_flags; Group 7 endgame
+  resolution will read them — keep names stable once chosen.
