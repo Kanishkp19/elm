@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../notifications/notification_controller.dart';
 import '../persistence/game_save.dart';
 import '../persistence/save_repository.dart';
 import '../story_engine/story_engine.dart';
@@ -56,6 +57,15 @@ class GameController extends _$GameController {
 
     await repo.autosaveOnNodeView(_save!, result.state);
     state = AsyncData(result.state);
+
+    // Ping in-app banners for newly-unlocked message nodes (TRD §6). Read the
+    // notifier lazily so game-state tests that don't override it still pass.
+    if (result.newlyUnlockedNodeIds.isNotEmpty) {
+      final unlocked = result.newlyUnlockedNodeIds
+          .map(engine.node)
+          .whereType<StoryNode>();
+      ref.read(notificationControllerProvider.notifier).enqueueForNodes(unlocked);
+    }
     return result.newlyUnlockedNodeIds;
   }
 

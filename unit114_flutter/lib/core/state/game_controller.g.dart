@@ -45,7 +45,7 @@ final class GameControllerProvider
   GameController create() => GameController();
 }
 
-String _$gameControllerHash() => r'0819f518c916c4f935a8d9002e412f855a688060';
+String _$gameControllerHash() => r'8bc43abb9ca5f150f354a5b8c1e59522edb1d15e';
 
 /// Single owner of mutable game progress. Screens read [GameState] through
 /// the scoped selectors below and mutate only via these methods; every
