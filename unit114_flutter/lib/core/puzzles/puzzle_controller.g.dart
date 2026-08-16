@@ -73,7 +73,7 @@ final class PuzzleControllerProvider
   }
 }
 
-String _$puzzleControllerHash() => r'f776870a8beab44023eabca910e283489540413b';
+String _$puzzleControllerHash() => r'a0a23d698180988926a8ee53e5cb60a163645165';
 
 /// One controller per puzzle node (family). Implements the TRD §5 interface:
 /// [state.isSolved], [state.hintTierUsed], [requestHint], [solve] (= onSolved:

@@ -1,16 +1,28 @@
-# unit114
+# Unit 114 — Flutter Mobile Application
 
-A new Flutter project.
+The primary Flutter codebase for **Unit 114: A Multi-Device Mystery Thriller**.
 
-## Getting Started
+## Requirements
+- Flutter SDK `3.10.x` or newer
+- Dart `3.0.x` or newer
 
-This project is a starting point for a Flutter application.
+## Commands
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+# Fetch pub dependencies
+flutter pub get
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+# Run all 52 unit, widget, and story validation tests
+flutter test
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# Run the app locally
+flutter run
+```
+
+## Structure
+- `lib/core/` — Story engine, Isar persistence, Riverpod state controllers, puzzle specs, notifications, and ending resolver.
+- `lib/screens/` — 26 device UI screens (`s01_main_menu.dart` through `s26_settings.dart`).
+- `lib/theme/` — Theme tokens and custom component styling per device.
+- `lib/widgets/` — Reusable components, puzzle widgets, and notification overlay.
+- `assets/story_data/` — Chapters 1 through 10 story graph JSON files.
+- `test/` — 9 test suites verifying story data integrity, game state, puzzles, and endings.

@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 
 // ── Opening Cutscene Player ───────────────────────────────────────────────────
 // Wordless establishing sequence: auction → unit → tote → phone lighting up.
 // Full-bleed illustrated frames, auto-advancing, skip appears after 3s.
-class OpeningCutsceneScreen extends StatefulWidget {
+class OpeningCutsceneScreen extends ConsumerStatefulWidget {
   const OpeningCutsceneScreen({super.key});
   @override
-  State<OpeningCutsceneScreen> createState() => _OpeningCutsceneScreenState();
+  ConsumerState<OpeningCutsceneScreen> createState() => _OpeningCutsceneScreenState();
 }
 
-class _OpeningCutsceneScreenState extends State<OpeningCutsceneScreen>
+class _OpeningCutsceneScreenState extends ConsumerState<OpeningCutsceneScreen>
     with SingleTickerProviderStateMixin {
   int _frameIndex = 0;
   bool _showSkip = false;
@@ -97,8 +99,9 @@ class _OpeningCutsceneScreenState extends State<OpeningCutsceneScreen>
   }
 
   void _finish() {
-    // TODO(backend): hard cut into Phone Lock Screen
-    // Last frame matches first frame of lock screen (phone lighting up)
+    // Fire the opening node's effects (sets ch1_started, unlocks phone)
+    ref.read(gameControllerProvider.notifier).viewNode('ch1_intro_cutscene');
+    // Hard cut into Phone Lock Screen — last cutscene frame matches first lock screen frame
     context.go('/phone/lock');
   }
 

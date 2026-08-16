@@ -7,16 +7,18 @@ import '../theme/app_colors.dart';
 // ── Ending Epilogue ────────────────────────────────────────────────────────────
 // Full-bleed sequential montage. Mirrors Opening Cutscene structure.
 // Three endings, each with distinct visual tone and pacing.
-class EndingEpilogueScreen extends StatefulWidget {
-  // TODO(backend): receive which ending (a/b/c) as parameter
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/game_controller.dart';
+
+class EndingEpilogueScreen extends ConsumerStatefulWidget {
   const EndingEpilogueScreen({super.key, this.ending = 'a'});
   final String ending;
 
   @override
-  State<EndingEpilogueScreen> createState() => _EndingEpilogueScreenState();
+  ConsumerState<EndingEpilogueScreen> createState() => _EndingEpilogueScreenState();
 }
 
-class _EndingEpilogueScreenState extends State<EndingEpilogueScreen>
+class _EndingEpilogueScreenState extends ConsumerState<EndingEpilogueScreen>
     with SingleTickerProviderStateMixin {
   int _frameIndex = 0;
   bool _showSkip = false;
@@ -61,6 +63,7 @@ class _EndingEpilogueScreenState extends State<EndingEpilogueScreen>
   }
 
   void _finish() {
+    ref.read(gameControllerProvider.notifier).viewNode('ch10_ending_${widget.ending}');
     context.go('/');
   }
 

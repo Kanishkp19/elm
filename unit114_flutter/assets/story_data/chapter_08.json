@@ -1,0 +1,69 @@
+[
+  {
+    "node_id": "ch8_case_review",
+    "type": "document",
+    "device": "system",
+    "chapter": 8,
+    "content": "The case surfaces five earlier items as 'worth another look now': the 'R.' email thread, the diner voice memo, the article draft fragment, the intake form, and notebook Page 3. Nothing new is added — you're meant to read them differently now.",
+    "unlock_condition": { "requires_flags": ["ch7_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch8_started"],
+      "unlock_nodes": ["ch8_timeline"]
+    }
+  },
+  {
+    "node_id": "ch8_timeline",
+    "type": "puzzle",
+    "device": "system",
+    "chapter": 8,
+    "content": "Everything connects. Assemble the five-item timeline in chronological order: 1999 remediation sign-off, 2006 staged drowning, the illness-cluster investigation, the Day-3 confrontation, and the present day.",
+    "unlock_condition": {
+      "requires_flags": [
+        "found_reid_signature",
+        "saw_drowning_article",
+        "has_dashcam_timestamp",
+        "saw_hr_spike",
+        "saw_grant_pattern"
+      ]
+    },
+    "on_view_effects": {
+      "set_flags": ["timeline_assembled"],
+      "unlock_nodes": ["ch8_cutscene_recut"],
+      "pin_to_board": {
+        "label": "TIMELINE: mill dump (1999) -> staged drowning (2006) -> investigation -> confrontation -> now",
+        "connects_to": ["ch7_remediation_doc", "ch4_search_drowning"]
+      }
+    }
+  },
+  {
+    "node_id": "ch8_cutscene_recut",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 8,
+    "content": "The memorial-service flashback replays. This time teenage Ellen Grant steps away from the crowd toward the water's edge alone, looks at it for a long moment, and walks back — the same freeze-frame, recontextualized entirely.",
+    "unlock_condition": {
+      "requires_flags": ["timeline_assembled"]
+    },
+    "on_view_effects": {
+      "set_flags": ["saw_recut_flashback"],
+      "unlock_nodes": ["ch8_board_reorg"]
+    }
+  },
+  {
+    "node_id": "ch8_board_reorg",
+    "type": "board_update",
+    "device": "system",
+    "chapter": 8,
+    "content": "FULL REORGANIZATION — every pin redraws. The Grant family (two signatures, twenty years apart) sits at the center, strings to both cover-ups; 'Danny Marsh / Ray Holt' sits to one side, victim-not-villain; Sam's own family name sits at the edge, connected but unresolved.",
+    "unlock_condition": {
+      "requires_flags": ["saw_recut_flashback"]
+    },
+    "on_view_effects": {
+      "set_flags": ["board_reorg_ch8", "ch8_complete"],
+      "pin_to_board": {
+        "label": "GRANT FAMILY — center of both cover-ups",
+        "connects_to": ["ch7_remediation_doc", "ch6_board_reorg"]
+      }
+    }
+  }
+]

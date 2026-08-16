@@ -158,4 +158,39 @@ const puzzleSpecs = <String, PuzzleSpec>{
       'Cover-up → staged death → investigation → confrontation → now.',
     ],
   ),
+  // Ch7 — build the shorthand cipher key from the repeated marks.
+  'ch7_decode_page1': CipherDecodeSpec(
+    nodeId: 'ch7_decode_page1',
+    prompt: "Page 1's shorthand repeats one two-letter mark before every "
+        'signature reference. Decode it — whose initials are they?',
+    answer: 'rh',
+    hints: [
+      'The notebook is about one person more than any other.',
+      "It's an initials pair, not a word.",
+      "Ray Holt — enter his initials.",
+    ],
+  ),
+  // Ch7 — locked folder opens on the surname from decoded Page 2.
+  'ch7_puzzle_locked_folder': CipherDecodeSpec(
+    nodeId: 'ch7_puzzle_locked_folder',
+    prompt: 'Locked folder — filename search. Enter the surname the archive '
+        'clerk named in the notebook.',
+    answer: 'reid',
+    hints: [
+      'Page 2 recorded a name Jess "wasn\'t expecting".',
+      'It appears in brackets in the decoded text.',
+      "It's Sam's own surname.",
+    ],
+  ),
+  // Ch9 — trace the burner number to where the prepaid card was sold.
+  'ch9_trace_puzzle': CipherDecodeSpec(
+    nodeId: 'ch9_trace_puzzle',
+    prompt: 'The burner number traces to a prepaid card. Where was it bought?',
+    answer: "fenn's diner",
+    hints: [
+      'The voice memo mentions Ray counting the drawer each night.',
+      'Prepaid cards are sold at the counter of that same business.',
+      "Fenn's Diner.",
+    ],
+  ),
 };

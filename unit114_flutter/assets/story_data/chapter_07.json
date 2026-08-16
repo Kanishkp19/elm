@@ -1,0 +1,134 @@
+[
+  {
+    "node_id": "ch7_notebook_intro",
+    "type": "document",
+    "device": "notebook",
+    "app": "viewer",
+    "chapter": 7,
+    "content": "Jess's field notebook, recovered from the tote's lining. Pages of shorthand scrawl — illegible until the cipher key is built.",
+    "unlock_condition": { "requires_flags": ["ch6_complete"] },
+    "on_view_effects": {
+      "set_flags": ["ch7_started"],
+      "unlock_devices": ["notebook"],
+      "unlock_nodes": ["ch7_decode_page1"]
+    }
+  },
+  {
+    "node_id": "ch7_decode_page1",
+    "type": "puzzle",
+    "device": "notebook",
+    "app": "decode",
+    "chapter": 7,
+    "content": "Page 1 decodes (seeds the key): 'R.H. signature != diner lease sig. Compare to '06 composite.' The notebook was pointing at the signature match the whole time.",
+    "unlock_condition": {
+      "requires_flags": ["ch7_started"],
+      "requires_devices": ["notebook"]
+    },
+    "on_view_effects": {
+      "set_flags": ["decoded_page1"],
+      "unlock_nodes": ["ch7_decode_page2"]
+    }
+  },
+  {
+    "node_id": "ch7_decode_page2",
+    "type": "document",
+    "device": "notebook",
+    "app": "decode",
+    "chapter": 7,
+    "content": "Page 2: 'Called county archive re: mill remediation reports, 1998-2001. Clerk mentioned a name I wasn't expecting: [REID].' Sam's own surname, placed here without comment.",
+    "unlock_condition": {
+      "requires_flags": ["decoded_page1"]
+    },
+    "on_view_effects": {
+      "set_flags": ["decoded_page2", "saw_reid_name"],
+      "unlock_nodes": ["ch7_decode_page3", "ch7_puzzle_locked_folder"],
+      "pin_to_board": {
+        "label": "Notebook: archive clerk named 'REID'",
+        "connects_to": []
+      }
+    }
+  },
+  {
+    "node_id": "ch7_decode_page3",
+    "type": "document",
+    "device": "notebook",
+    "app": "decode",
+    "chapter": 7,
+    "content": "Page 3: 'Grant sig. on the '06 incident report AND the '99 remediation sign-off. Same family, twenty years apart. Coincidence stopped being believable around report #3.'",
+    "unlock_condition": {
+      "requires_flags": ["decoded_page2"]
+    },
+    "on_view_effects": {
+      "set_flags": ["decoded_page3", "saw_grant_pattern"],
+      "unlock_nodes": ["ch7_decode_page4"],
+      "pin_to_board": {
+        "label": "Grant signature on BOTH '99 remediation and '06 incident report",
+        "connects_to": ["ch6_board_reorg"]
+      }
+    }
+  },
+  {
+    "node_id": "ch7_decode_page4",
+    "type": "document",
+    "device": "notebook",
+    "app": "decode",
+    "chapter": 7,
+    "content": "Page 4 (final, hardest to decode): 'If anything happens to me: it's not Ray. Ray didn't do anything but keep a secret that was never his to keep. Look at Grant. Always look at Grant.'",
+    "unlock_condition": {
+      "requires_flags": ["decoded_page3"]
+    },
+    "on_view_effects": {
+      "set_flags": ["decoded_notebook_complete"],
+      "pin_to_board": {
+        "label": "Jess's warning: 'Look at Grant. Always look at Grant.'",
+        "connects_to": ["ch7_decode_page3"]
+      }
+    }
+  },
+  {
+    "node_id": "ch7_puzzle_locked_folder",
+    "type": "puzzle",
+    "device": "laptop",
+    "app": "desktop",
+    "chapter": 7,
+    "content": "The laptop's locked folder takes a filename-search key. Page 2's surname, entered into the search prompt, surfaces a hidden file.",
+    "unlock_condition": {
+      "requires_flags": ["saw_reid_name"]
+    },
+    "on_view_effects": {
+      "set_flags": ["unlocked_reid_folder"],
+      "unlock_nodes": ["ch7_remediation_doc"]
+    }
+  },
+  {
+    "node_id": "ch7_remediation_doc",
+    "type": "document",
+    "device": "laptop",
+    "app": "desktop",
+    "chapter": 7,
+    "content": "remediation_1999_signed.pdf — dense bureaucratic filing, one legible signature block: 'Site remediation confirmed complete and compliant. — T. Reid, Site Supervisor, Grant Paper Mill.'",
+    "unlock_condition": {
+      "requires_flags": ["unlocked_reid_folder"]
+    },
+    "on_view_effects": {
+      "set_flags": ["found_reid_signature"],
+      "pin_to_board": {
+        "label": "1999 remediation sign-off — T. Reid, Grant Paper Mill",
+        "connects_to": ["ch7_decode_page3"]
+      }
+    }
+  },
+  {
+    "node_id": "ch7_cutscene_personal",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 7,
+    "content": "Sam, alone, looking at the remediation document on the laptop screen. A static wide shot, held a beat longer than any previous reveal. No text confirms what Sam is thinking. The scene simply ends.",
+    "unlock_condition": {
+      "requires_flags": ["found_reid_signature", "decoded_notebook_complete"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ch7_complete"]
+    }
+  }
+]

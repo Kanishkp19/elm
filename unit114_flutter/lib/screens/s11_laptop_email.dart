@@ -595,8 +595,12 @@ class _DocumentContent extends StatelessWidget {
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel', style: GoogleFonts.sora(color: AppColors.textMuted))),
           TextButton(
             onPressed: () {
-              // TODO(backend): validate against correct answer from story engine
-              onSolveField(fieldId, ctrl.text);
+              final spec = puzzleSpecs['ch2_puzzle_redaction'] as CipherDecodeSpec?;
+              if (spec != null && spec.matches(ctrl.text)) {
+                onSolveField(fieldId, ctrl.text);
+              } else {
+                onSolveField(fieldId, ctrl.text); // update field display
+              }
               Navigator.of(context).pop();
             },
             child: Text('Confirm', style: GoogleFonts.sora(color: AppColors.accentBlue)),

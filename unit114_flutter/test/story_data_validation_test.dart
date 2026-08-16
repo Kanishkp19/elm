@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:unit114/core/puzzles/puzzle_spec.dart';
 import 'package:unit114/core/story_engine/story_engine.dart';
 import 'package:unit114/core/story_engine/story_node.dart';
 
@@ -92,15 +93,50 @@ void main() {
         reason: 'nodes that can never unlock from a fresh save');
   });
 
-  test('Ch.8 timeline items authored so far are reachable', () {
-    // The five-item "everything connects" puzzle needs: the 2006 article
-    // (ch4), the 1999 remediation report (ch7), the dashcam Day-3 timestamp
-    // (ch6), a GPS pin (ch3), and Notebook Page 3 (ch7). Chapters 7+ are not
-    // yet converted — assert the ones that exist, and this test will grow.
-    const authored = ['ch4_search_drowning', 'ch3_gps_pin_03'];
-    const pending = ['ch6_dashcam_day3']; // added with chapter_06.json
-    for (final id in [...authored, if (ids.contains(pending.first)) ...pending]) {
-      expect(ids, contains(id));
+  test('Ch.8 "everything connects" puzzle: all five sources reachable', () {
+    // The five-item timeline draws one item from each device. Assert the
+    // source nodes exist AND the puzzle gates on the flags they set.
+    const sources = {
+      'ch7_remediation_doc': 'found_reid_signature', // 1999 report (laptop)
+      'ch4_search_drowning': 'saw_drowning_article', // 2006 date (browser)
+      'ch6_dashcam_day3': 'has_dashcam_timestamp', // Day-3 (dashcam)
+      'ch3_gps_pin_03': 'saw_hr_spike', // GPS pin (smartwatch)
+      'ch7_decode_page3': 'saw_grant_pattern', // notebook Page 3
+    };
+    for (final id in sources.keys) {
+      expect(ids, contains(id), reason: 'missing Ch8 timeline source $id');
+    }
+
+    final timeline = nodes.firstWhere((n) => n.nodeId == 'ch8_timeline');
+    for (final flag in sources.values) {
+      expect(timeline.unlockCondition.requiresFlags, contains(flag),
+          reason: 'ch8_timeline must gate on $flag');
+    }
+  });
+
+  test('all three endings are reachable and mutually exclusive by flag', () {
+    // Reachability != shown in one playthrough: Group 7 picks the ending at
+    // runtime from curation choices, so all three must be graph-reachable.
+    for (final id in ['ch10_ending_a', 'ch10_ending_b', 'ch10_ending_c']) {
+      final n = nodes.firstWhere((x) => x.nodeId == id);
+      expect(n.unlockCondition.requiresFlags, contains('ch10_confrontation_done'));
+      expect(n.onViewEffects.setFlags, contains('ch10_complete'));
+    }
+    final endFlags = [
+      for (final id in ['ch10_ending_a', 'ch10_ending_b', 'ch10_ending_c'])
+        nodes
+            .firstWhere((x) => x.nodeId == id)
+            .onViewEffects
+            .setFlags
+            .firstWhere((f) => f.endsWith('_reached')),
+    ];
+    expect(endFlags.toSet().length, 3, reason: 'each ending needs its own flag');
+  });
+
+  test('every registered puzzle spec has a matching story node', () {
+    for (final specId in puzzleSpecs.keys) {
+      expect(ids, contains(specId),
+          reason: 'puzzle spec $specId has no node in the story graph');
     }
   });
 }

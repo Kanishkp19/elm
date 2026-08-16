@@ -27,6 +27,7 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
   String _entered = '';
   bool _unlocked = false;
 
+  late final FocusNode _focusNode;
   late final AnimationController _shakeCtrl;
   late final Animation<double> _shake;
   late final AnimationController _unlockCtrl;
@@ -35,10 +36,13 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
   @override
   void initState() {
     super.initState();
+    _focusNode = FocusNode();
     // Already solved on a previous session → skip the puzzle entirely.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ref.read(hasFlagProvider('phone_unlocked'))) {
         context.pushReplacement('/phone/home');
+      } else if (mounted) {
+        _focusNode.requestFocus();
       }
     });
     _shakeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
@@ -54,7 +58,12 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
   }
 
   @override
-  void dispose() { _shakeCtrl.dispose(); _unlockCtrl.dispose(); super.dispose(); }
+  void dispose() {
+    _focusNode.dispose();
+    _shakeCtrl.dispose();
+    _unlockCtrl.dispose();
+    super.dispose();
+  }
 
   void _onDigit(String digit) {
     if (_entered.length >= 4 || _unlocked) return;
@@ -71,6 +80,12 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
 
   void _checkCode() async {
     if (_entered == _correctCode) {
+      // Ensure ch1_intro_cutscene is viewed if missing so ch1_started is active
+      if (!ref.read(hasFlagProvider('ch1_started'))) {
+        await ref
+            .read(gameControllerProvider.notifier)
+            .viewNode('ch1_intro_cutscene');
+      }
       // Unlock animation + persist: viewing the puzzle node sets
       // phone_unlocked and unlocks the phone device (autosaved).
       HapticFeedback.mediumImpact();
@@ -90,23 +105,37 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.phoneBg,
-      body: Stack(
-        children: [
-          // Blurred background gradient (wallpaper simulation)
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF0D0D1A), Color(0xFF06060D), Color(0xFF0A0A12)],
+    return KeyboardListener(
+      focusNode: _focusNode,
+      autofocus: true,
+      onKeyEvent: (event) {
+        if (event is KeyDownEvent) {
+          final label = event.logicalKey.keyLabel;
+          if (RegExp(r'^[0-9]$').hasMatch(label)) {
+            _onDigit(label);
+          } else if (event.logicalKey == LogicalKeyboardKey.backspace ||
+                     event.logicalKey == LogicalKeyboardKey.delete) {
+            _onDelete();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.phoneBg,
+        body: Stack(
+          children: [
+            // Blurred background gradient (wallpaper simulation)
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0D0D1A), Color(0xFF06060D), Color(0xFF0A0A12)],
+                ),
               ),
             ),
-          ),
 
-          // Subtle background illustration (storage unit door bars)
-          CustomPaint(size: Size.infinite, painter: _WallpaperPainter()),
+            // Subtle background illustration (storage unit door bars)
+            CustomPaint(size: Size.infinite, painter: _WallpaperPainter()),
 
           SafeArea(
             child: Column(
@@ -191,6 +220,7 @@ class _PhoneLockScreenState extends ConsumerState<PhoneLockScreen>
             ),
         ],
       ),
+    ),
     );
   }
 }
@@ -378,8 +408,10 @@ class _KeyButtonState extends State<_KeyButton>
   Widget build(BuildContext context) {
     if (widget.label.isEmpty) return const SizedBox(width: 72, height: 72);
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
       onTapDown: (_) { if (widget.onTap != null) _ctrl.forward(); },
-      onTapUp: (_) { _ctrl.reverse(); widget.onTap?.call(); },
+      onTapUp: (_) { _ctrl.reverse(); },
       onTapCancel: () => _ctrl.reverse(),
       child: AnimatedBuilder(
         animation: _ctrl,

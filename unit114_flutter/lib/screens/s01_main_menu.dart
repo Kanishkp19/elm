@@ -1,27 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cinematic.dart';
 import '../widgets/shared_widgets.dart';
 
-class MainMenuScreen extends StatefulWidget {
+class MainMenuScreen extends ConsumerStatefulWidget {
   const MainMenuScreen({super.key});
   @override
-  State<MainMenuScreen> createState() => _MainMenuScreenState();
+  ConsumerState<MainMenuScreen> createState() => _MainMenuScreenState();
 }
 
-class _MainMenuScreenState extends State<MainMenuScreen>
+class _MainMenuScreenState extends ConsumerState<MainMenuScreen>
     with SingleTickerProviderStateMixin {
-  // TODO(backend): check save state to determine hasSave
-  final bool hasSave = true;
-  final String saveProgress = 'Chapter 4 of 10';
   bool _showDeleteConfirm = false;
 
   @override
   Widget build(BuildContext context) {
+    final gameAsync = ref.watch(gameControllerProvider);
+    final hasSave = gameAsync.whenOrNull(
+      data: (state) => state.viewedNodeIds.isNotEmpty,
+    ) ?? false;
+    final saveProgress = gameAsync.whenOrNull(
+      data: (state) {
+        // Determine current chapter from the highest ch*_started flag
+        var ch = 1;
+        for (var i = 10; i >= 1; i--) {
+          if (state.flags.contains('ch${i}_started')) { ch = i; break; }
+        }
+        return 'Chapter $ch of 10';
+      },
+    ) ?? '';
+
     return Scaffold(
       backgroundColor: AppColors.bgPrimary,
       body: Stack(
@@ -62,7 +76,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                           icon: Icons.play_arrow_rounded,
                           color: AppColors.accentBlue,
                           primary: true,
-                          onTap: () => context.push('/hub'),
+                          onTap: () {
+                            final lastScreen = ref.read(gameControllerProvider.notifier).saveRow.lastActiveScreen;
+                            context.go(lastScreen.isNotEmpty && lastScreen != '/' ? lastScreen : '/hub');
+                          },
                         ).animate().fadeIn(delay: 200.ms, duration: 500.ms).slideX(begin: -0.05),
                         const SizedBox(height: 14),
                       ],
@@ -108,10 +125,10 @@ class _MainMenuScreenState extends State<MainMenuScreen>
           if (_showDeleteConfirm)
             _DeleteConfirmOverlay(
               onCancel: () => setState(() => _showDeleteConfirm = false),
-              onConfirm: () {
-                // TODO(backend): clear save data
+              onConfirm: () async {
+                await ref.read(gameControllerProvider.notifier).newGame();
                 setState(() => _showDeleteConfirm = false);
-                context.push('/cutscene');
+                if (mounted) context.go('/cutscene');
               },
             ),
         ],

@@ -8,13 +8,16 @@ import '../widgets/shared_widgets.dart';
 // ── Notebook Decode Overlay ────────────────────────────────────────────────────
 // Cipher puzzle. Player builds substitution key by matching decoded fragments.
 // Remaining marks auto-resolve as key fills in.
-class NotebookDecodeScreen extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/game_controller.dart';
+
+class NotebookDecodeScreen extends ConsumerStatefulWidget {
   const NotebookDecodeScreen({super.key});
   @override
-  State<NotebookDecodeScreen> createState() => _NotebookDecodeScreenState();
+  ConsumerState<NotebookDecodeScreen> createState() => _NotebookDecodeScreenState();
 }
 
-class _NotebookDecodeScreenState extends State<NotebookDecodeScreen> {
+class _NotebookDecodeScreenState extends ConsumerState<NotebookDecodeScreen> {
   final Map<String, String> _confirmedMappings = {}; // symbol → meaning
   _CipherEntry? _selectedEntry;
   bool _showHint = false;
@@ -43,6 +46,9 @@ class _NotebookDecodeScreenState extends State<NotebookDecodeScreen> {
       _confirmedMappings[symbol] = meaning;
       _selectedEntry = null;
     });
+    if (_isComplete) {
+      ref.read(gameControllerProvider.notifier).viewNode('ch7_decode_page1');
+    }
   }
 
   @override

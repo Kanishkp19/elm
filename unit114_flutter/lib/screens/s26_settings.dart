@@ -6,13 +6,16 @@ import '../theme/app_colors.dart';
 
 // ── Settings ───────────────────────────────────────────────────────────────────
 // Slide-up sheet from Main Menu or accessible mid-game from Device Hub.
-class SettingsScreen extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/game_controller.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   // TODO(backend): load from persistent preferences
   double _textSize = 1.0; // Multiplier: 0.8 – 1.4
   double _musicVolume = 0.6;
@@ -189,10 +192,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (_showEraseConfirm)
             _EraseConfirmOverlay(
               onCancel: () => setState(() => _showEraseConfirm = false),
-              onConfirm: () {
-                // TODO(backend): clear Isar save data
+              onConfirm: () async {
+                await ref.read(gameControllerProvider.notifier).newGame();
                 setState(() => _showEraseConfirm = false);
-                context.go('/');
+                if (mounted) context.go('/');
               },
             ),
         ],

@@ -13,9 +13,9 @@ extension GetGameSaveCollection on Isar {
   IsarCollection<GameSave> get gameSaves => this.collection();
 }
 
-const GameSaveSchema = CollectionSchema(
+final GameSaveSchema = CollectionSchema(
   name: r'GameSave',
-  id: -2957817159186665000,
+  id: int.parse('-2957817159186665000'),
   properties: {
     r'appliedBoardReorgs': PropertySchema(
       id: 0,
@@ -1949,9 +1949,9 @@ extension GameSaveQueryProperty
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
 
-const BoardPinSchema = Schema(
+final BoardPinSchema = Schema(
   name: r'BoardPin',
-  id: -1508434191374679788,
+  id: int.parse('-1508434191374679788'),
   properties: {
     r'label': PropertySchema(id: 0, name: r'label', type: IsarType.string),
     r'nodeId': PropertySchema(id: 1, name: r'nodeId', type: IsarType.string),
@@ -2461,9 +2461,9 @@ extension BoardPinQueryObject
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
 
-const BoardConnectionSchema = Schema(
+final BoardConnectionSchema = Schema(
   name: r'BoardConnection',
-  id: 2873387644552363416,
+  id: int.parse('2873387644552363416'),
   properties: {
     r'fromNodeId': PropertySchema(
       id: 0,
@@ -2823,9 +2823,9 @@ extension BoardConnectionQueryObject
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
 
-const StringStringEntrySchema = Schema(
+final StringStringEntrySchema = Schema(
   name: r'StringStringEntry',
-  id: 8821605582615184845,
+  id: int.parse('8821605582615184845'),
   properties: {
     r'key': PropertySchema(id: 0, name: r'key', type: IsarType.string),
     r'value': PropertySchema(id: 1, name: r'value', type: IsarType.string),
@@ -3173,9 +3173,9 @@ extension StringStringEntryQueryObject
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types
 
-const StringIntEntrySchema = Schema(
+final StringIntEntrySchema = Schema(
   name: r'StringIntEntry',
-  id: 1334667725950287304,
+  id: int.parse('1334667725950287304'),
   properties: {
     r'key': PropertySchema(id: 0, name: r'key', type: IsarType.string),
     r'value': PropertySchema(id: 1, name: r'value', type: IsarType.long),

@@ -8,13 +8,17 @@ import '../theme/app_colors.dart';
 // ── Dialogue / Choice Screen ───────────────────────────────────────────────────
 // In-person/voice conversation scene. Progressive dialogue + choice options.
 // No device chrome. Distinct from chat-bubble Messages style.
-class DialogueChoiceScreen extends StatefulWidget {
-  const DialogueChoiceScreen({super.key});
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/game_controller.dart';
+
+class DialogueChoiceScreen extends ConsumerStatefulWidget {
+  final String dialogueNodeId;
+  const DialogueChoiceScreen({super.key, this.dialogueNodeId = 'ch4_ray_confrontation'});
   @override
-  State<DialogueChoiceScreen> createState() => _DialogueChoiceScreenState();
+  ConsumerState<DialogueChoiceScreen> createState() => _DialogueChoiceScreenState();
 }
 
-class _DialogueChoiceScreenState extends State<DialogueChoiceScreen>
+class _DialogueChoiceScreenState extends ConsumerState<DialogueChoiceScreen>
     with TickerProviderStateMixin {
   int _lineIndex = 0;
   bool _showChoices = false;
@@ -78,7 +82,7 @@ class _DialogueChoiceScreenState extends State<DialogueChoiceScreen>
 
   void _makeChoice(_DialogueChoice choice) {
     HapticFeedback.mediumImpact();
-    // TODO(backend): record choice flag in story engine
+    ref.read(gameControllerProvider.notifier).chooseDialogue(widget.dialogueNodeId, choice.id);
     setState(() {
       _selectedChoice = choice.id;
       _choiceMade = true;

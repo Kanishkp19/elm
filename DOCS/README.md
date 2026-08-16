@@ -38,21 +38,18 @@ Read in this order if you're new to the project: `PRD.md` → `story.md` → `ga
 
 ## Current Project Status
 
-Pre-production — documentation and design spec phase. No code written yet. Once `design.md` is validated against a purchased UI kit (see design system note below), implementation begins with the Chapter 1 vertical slice: unlock puzzle → phone home screen → Messages app → first live notification.
+**Implemented & Tested (10 Chapters, Full Game Flow)**. The complete Flutter codebase (`unit114_flutter`) is actively built and validated:
+- **Story Engine & Chapters 1–10**: All 10 chapter JSON datasets authored, validated, and registered in `StoryLoader`.
+- **State & Persistence**: Riverpod architecture (`GameController`, `ChapterFlowController`, `SettingsProvider`, `EndingResolver`) with Isar database autosave.
+- **UI Screens (26 screens)**: Device hub, phone apps (lock screen, messages, gallery, voice memos), laptop (desktop, email, browser, video editor), smartwatch (GPS, biometrics), dashcam player, notebook (viewer & cipher decode), evidence board (drag-and-drop & animated reorg), dialogue choices, endgame evidence curation, and epilogue.
+- **Puzzles & Systems**: 7 puzzle types in `PuzzleSpec`, live notification overlay queue, and multi-branch ending resolution.
+- **Testing**: 52/52 automated tests passing across 9 test suites.
 
 ---
 
-## Design System Note
+## Scope & Capabilities
 
-`design.md` intentionally does not specify colors, type scale, or component styling. Those come from a licensed UI kit (mobile chat/lock-screen/notification component pack) applied consistently across every screen listed in `design.md`. This keeps visual decisions in one controlled place instead of improvised per-screen.
-
----
-
-## Scope for MVP (Vertical Slice)
-
-- Chapters 1–2 only (Unit unlock → first live "Jess" text → Messages app fully functional → one laptop app functional)
-- One working puzzle type (passcode/photo-metadata)
-- Suspect/evidence board with manual pin + string connect
-- Single ending path (endings/branching deferred to full build)
-
-Full scope, milestones, and out-of-scope items are detailed in `PRD.md`.
+- **All 10 Chapters**: End-to-end investigation narrative from auction discovery to finale.
+- **7 Interactive Puzzle Types**: Passcodes, redacted codes, voice memos, photo metadata, timestamp repair, notebook ciphers, and timeline sequencing.
+- **Evidence Board**: Manual pin positioning with persistence, thread connections, and dynamic story-driven board reorganizations.
+- **Branching Endings**: 3 distinct narrative conclusions (Ending A: Justice Exposed, Ending B: Sealed Cover-Up, Ending C: Ambiguous Truth) calculated dynamically based on player choices and evidence curation.

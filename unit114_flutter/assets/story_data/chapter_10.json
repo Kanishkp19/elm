@@ -1,0 +1,119 @@
+[
+  {
+    "node_id": "ch10_withheld_pin",
+    "type": "document",
+    "device": "watch",
+    "app": "gps",
+    "chapter": 10,
+    "content": "A seventh GPS pin appears for the first time — no prior indication it existed. Behind the old mill building, logged the night of the Day-3 confrontation, active for six hours. Far longer than Jess's car was seen anywhere else. This is where she's been.",
+    "unlock_condition": { "requires_flags": ["ch9_complete", "got_ellen_tip"] },
+    "on_view_effects": {
+      "set_flags": ["ch10_started", "found_jess_location"],
+      "unlock_nodes": ["ch10_find_jess"],
+      "pin_to_board": {
+        "label": "Withheld GPS pin — behind the mill, 6 hours",
+        "connects_to": ["ch9_burner_msg_03"]
+      }
+    }
+  },
+  {
+    "node_id": "ch10_find_jess",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 10,
+    "content": "Sam approaches a boarded structure behind the mill. Jess — thinner, wary — opens the door before Sam knocks; she's been watching the approach. She hands over a final folder: her own gathered evidence of Ellen Grant's ONGOING role, including a current, falsified water-testing report for the Low Row, dated four months ago. The contamination cover-up never stopped.",
+    "unlock_condition": {
+      "requires_flags": ["found_jess_location"]
+    },
+    "on_view_effects": {
+      "set_flags": ["found_jess", "got_final_folder"],
+      "unlock_nodes": ["ch10_water_report"]
+    }
+  },
+  {
+    "node_id": "ch10_water_report",
+    "type": "document",
+    "device": "laptop",
+    "app": "email",
+    "chapter": 10,
+    "content": "falsified_water_test_current.pdf — a water-quality report for the Low Row dated four months ago, signed off as compliant. The readings are fabricated. The cover-up is not history; it is active.",
+    "unlock_condition": {
+      "requires_flags": ["got_final_folder"]
+    },
+    "on_view_effects": {
+      "set_flags": ["has_current_coverup"],
+      "unlock_nodes": ["ch10_curation"],
+      "pin_to_board": {
+        "label": "CURRENT falsified water report — 4 months ago, Ellen Grant",
+        "connects_to": ["ch8_board_reorg"]
+      }
+    }
+  },
+  {
+    "node_id": "ch10_curation",
+    "type": "document",
+    "device": "system",
+    "chapter": 10,
+    "content": "The case file, ready to assemble. Review the accumulated evidence grouped by implicated party — Ray Holt / Danny Marsh, Ellen Grant, and Sam's own family — and choose what to submit. What you include decides how this ends.",
+    "unlock_condition": {
+      "requires_flags": ["has_current_coverup"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ch10_curation_ready"],
+      "unlock_nodes": ["ch10_confront_ellen"]
+    }
+  },
+  {
+    "node_id": "ch10_confront_ellen",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 10,
+    "content": "Confronted with 'what did you see at the canal,' Ellen Grant's composure breaks for the only time: 'I was nineteen. My father told me to go home. I didn't. I watched the whole thing and I never said a word, not that night, not for twenty years. Every year since I've stood at that same podium at Founders' Day and talked about what this town owes its history. I know exactly what it owes. I've just never been the one who had to pay it. Until now, I suppose.'",
+    "unlock_condition": {
+      "requires_flags": ["ch10_curation_ready"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ch10_confrontation_done"],
+      "unlock_nodes": ["ch10_ending_a", "ch10_ending_b", "ch10_ending_c"]
+    }
+  },
+  {
+    "node_id": "ch10_ending_a",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 10,
+    "content": "ENDING A — FULL EXPOSURE. All evidence submitted. Grant arrested; the contamination case goes public; Ray Holt's fraud is exposed alongside it — he loses the identity he built, but Sam documents his cooperation as mitigating. Epilogue: news headlines, a 'Low Row Medical Fund Established' article, Jess at a press conference credited under her real name. Bittersweet, not triumphant.",
+    "unlock_condition": {
+      "requires_flags": ["ch10_confrontation_done"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ending_a_reached", "ch10_complete"]
+    }
+  },
+  {
+    "node_id": "ch10_ending_b",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 10,
+    "content": "ENDING B — QUIET FIX. Ray's fraud and Sam's family document excluded. Grant is forced into a private settlement — funding cleanup and a medical fund without a public trial, under threat of the withheld evidence. Ray keeps his life; Sam's last scene with him is telling Deputy Cole Marsh the truth in person, implied by a final text: 'He knows now. Thank you.' Quieter, more contained.",
+    "unlock_condition": {
+      "requires_flags": ["ch10_confrontation_done"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ending_b_reached", "ch10_complete"]
+    }
+  },
+  {
+    "node_id": "ch10_ending_c",
+    "type": "cutscene",
+    "device": "system",
+    "chapter": 10,
+    "content": "ENDING C — TOO CLOSE (hidden). The player excluded the 1999 remediation document to protect their own late parent's estate. The case against Grant weakens; she faces only the lesser, current-day charge, not the twenty-year pattern. Epilogue is colder, unresolved — Sam alone in the storage unit, closing the tote, no montage. Final line: 'Some names you don't touch.'",
+    "unlock_condition": {
+      "requires_flags": ["ch10_confrontation_done"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ending_c_reached", "ch10_complete"]
+    }
+  }
+]

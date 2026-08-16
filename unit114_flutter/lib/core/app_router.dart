@@ -53,11 +53,39 @@ final appRouter = GoRouter(
     GoRoute(path: '/notebook',        builder: (_, __) => const NotebookViewerScreen()),
     GoRoute(path: '/notebook/decode', builder: (_, __) => const NotebookDecodeScreen()),
     GoRoute(path: '/board',           builder: (_, __) => const EvidenceBoardScreen()),
-    GoRoute(path: '/dialogue',        builder: (_, __) => const DialogueChoiceScreen()),
+    GoRoute(
+      path: '/dialogue',
+      builder: (_, __) => const DialogueChoiceScreen(),
+    ),
+    GoRoute(
+      path: '/dialogue/:nodeId',
+      builder: (_, state) => DialogueChoiceScreen(
+        dialogueNodeId: state.pathParameters['nodeId'] ?? 'ch4_ray_confrontation',
+      ),
+    ),
     GoRoute(path: '/notifications',   builder: (_, __) => const NotificationDemoScreen()),
-    GoRoute(path: '/chapter',         builder: (_, __) => const ChapterTransitionScreen()),
+    GoRoute(
+      path: '/chapter',
+      builder: (_, __) => const ChapterTransitionScreen(),
+    ),
+    GoRoute(
+      path: '/chapter/:number',
+      builder: (_, state) {
+        final num = int.tryParse(state.pathParameters['number'] ?? '1') ?? 1;
+        return ChapterTransitionScreen(chapterNumber: num);
+      },
+    ),
     GoRoute(path: '/endgame/curate',  builder: (_, __) => const EndgameCurationScreen()),
-    GoRoute(path: '/endgame/epilogue',builder: (_, __) => const EndingEpilogueScreen()),
+    GoRoute(
+      path: '/endgame/epilogue',
+      builder: (_, __) => const EndingEpilogueScreen(),
+    ),
+    GoRoute(
+      path: '/endgame/epilogue/:ending',
+      builder: (_, state) => EndingEpilogueScreen(
+        ending: state.pathParameters['ending'] ?? 'a',
+      ),
+    ),
     GoRoute(path: '/settings',        builder: (_, __) => const SettingsScreen()),
   ],
 );

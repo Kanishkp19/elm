@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/state/game_controller.dart';
+import '../core/story_engine/story_engine.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cinematic.dart';
@@ -11,91 +14,36 @@ import '../widgets/shared_widgets.dart';
 // ── Device Hub ────────────────────────────────────────────────────────────────
 // The "table" — five physical devices arranged on a surface, non-grid layout.
 // Evidence board as a corkboard leaning to the side.
-class DeviceHubScreen extends StatefulWidget {
+class DeviceHubScreen extends ConsumerStatefulWidget {
   const DeviceHubScreen({super.key});
   @override
-  State<DeviceHubScreen> createState() => _DeviceHubScreenState();
+  ConsumerState<DeviceHubScreen> createState() => _DeviceHubScreenState();
 }
 
-class _DeviceHubScreenState extends State<DeviceHubScreen>
+// Static layout config (device positions/rotation/icons never change)
+const _deviceMeta = <String, ({String label, String sublabel, IconData icon, String route, double rotation, Offset offset})>{
+  'phone':    (label: "Jess's Phone",     sublabel: 'iPhone',                icon: Icons.smartphone, route: '/phone/lock', rotation: -4, offset: Offset(-60, -80)),
+  'laptop':   (label: "Jess's Laptop",    sublabel: 'MacBook Pro',           icon: Icons.laptop_mac, route: '/laptop/desktop', rotation: 3, offset: Offset(60, -20)),
+  'watch':    (label: 'Smartwatch',        sublabel: 'GPS + Biometrics',      icon: Icons.watch,       route: '/watch/gps',  rotation: -2, offset: Offset(-80, 80)),
+  'dashcam':  (label: 'Dashcam SD Card',   sublabel: '32GB — Partial data',   icon: Icons.sd_card,     route: '/dashcam',    rotation: 6, offset: Offset(70, 100)),
+  'notebook': (label: 'Notebook',          sublabel: 'Handwritten — shorthand', icon: Icons.menu_book, route: '/notebook',   rotation: -7, offset: Offset(0, 160)),
+};
+
+class _DeviceHubScreenState extends ConsumerState<DeviceHubScreen>
     with TickerProviderStateMixin {
-  // TODO(backend): load device unlock states from save data
-  final List<_DeviceConfig> _devices = [
-    _DeviceConfig(
-      id: 'phone',
-      label: "Jess's Phone",
-      sublabel: 'iPhone',
-      icon: Icons.smartphone,
-      route: '/phone/lock',
-      unlocked: true,
-      hasUnread: true,
-      unreadCount: 3,
-      rotation: -4,
-      offset: const Offset(-60, -80),
-    ),
-    _DeviceConfig(
-      id: 'laptop',
-      label: "Jess's Laptop",
-      sublabel: 'MacBook Pro',
-      icon: Icons.laptop_mac,
-      route: '/laptop/desktop',
-      unlocked: true,
-      hasUnread: true,
-      unreadCount: 1,
-      rotation: 3,
-      offset: const Offset(60, -20),
-    ),
-    _DeviceConfig(
-      id: 'watch',
-      label: 'Smartwatch',
-      sublabel: 'GPS + Biometrics',
-      icon: Icons.watch,
-      route: '/watch/gps',
-      unlocked: true,
-      hasUnread: false,
-      unreadCount: 0,
-      rotation: -2,
-      offset: const Offset(-80, 80),
-    ),
-    _DeviceConfig(
-      id: 'dashcam',
-      label: 'Dashcam SD Card',
-      sublabel: '32GB — Partial data',
-      icon: Icons.sd_card,
-      route: '/dashcam',
-      unlocked: false,
-      hasUnread: false,
-      unreadCount: 0,
-      rotation: 6,
-      offset: const Offset(70, 100),
-    ),
-    _DeviceConfig(
-      id: 'notebook',
-      label: 'Notebook',
-      sublabel: 'Handwritten — shorthand',
-      icon: Icons.menu_book,
-      route: '/notebook',
-      unlocked: false,
-      hasUnread: false,
-      unreadCount: 0,
-      rotation: -7,
-      offset: const Offset(0, 160),
-    ),
-  ];
 
   late final List<AnimationController> _pulseControllers;
 
   @override
   void initState() {
     super.initState();
-    _pulseControllers = _devices.map((d) {
-      final ctrl = AnimationController(
+    // One pulse controller per device slot (5 total)
+    _pulseControllers = List.generate(_deviceMeta.length, (_) {
+      return AnimationController(
         vsync: this,
         duration: const Duration(milliseconds: 1800),
       );
-      if (d.hasUnread) ctrl.repeat(reverse: true);
-      return ctrl;
-    }).toList();
+    });
   }
 
   @override
@@ -116,25 +64,58 @@ class _DeviceHubScreenState extends State<DeviceHubScreen>
 
   @override
   Widget build(BuildContext context) {
+    final gameState = ref.watch(gameControllerProvider).value;
+
+    // Build live device configs from real state
+    final deviceEntries = _deviceMeta.entries.toList();
+    final devices = <_DeviceConfig>[];
+    for (var i = 0; i < deviceEntries.length; i++) {
+      final e = deviceEntries[i];
+      final id = e.key;
+      final meta = e.value;
+      final unlocked = ref.watch(deviceUnlockedProvider(id));
+      final allNodes = ref.watch(unlockedNodesProvider(device: id));
+      final unreadCount = gameState == null ? 0 : allNodes.where(
+        (n) => !gameState.viewedNodeIds.contains(n.nodeId),
+      ).length;
+      final hasUnread = unreadCount > 0;
+
+      // Drive pulse animation based on real unread state
+      if (hasUnread && !_pulseControllers[i].isAnimating) {
+        _pulseControllers[i].repeat(reverse: true);
+      } else if (!hasUnread && _pulseControllers[i].isAnimating) {
+        _pulseControllers[i].stop();
+        _pulseControllers[i].value = 0;
+      }
+
+      devices.add(_DeviceConfig(
+        id: id,
+        label: meta.label,
+        sublabel: meta.sublabel,
+        icon: meta.icon,
+        route: meta.route,
+        unlocked: unlocked,
+        hasUnread: hasUnread,
+        unreadCount: unreadCount,
+        rotation: meta.rotation,
+        offset: meta.offset,
+      ));
+    }
+
     return Scaffold(
       backgroundColor: AppColors.bgSecondary,
       body: Stack(
         children: [
-          // ── Table surface background ────────────────────────────────────
           _TableBackground(),
-
           SafeArea(
             child: Column(
               children: [
-                // ── Top bar ─────────────────────────────────────────────────
-                _HubTopBar(),
-
+                _HubTopBar(gameState: gameState),
                 Expanded(
                   child: Stack(
                     children: [
-                      // ── Device objects ─────────────────────────────────
-                      ...List.generate(_devices.length, (i) {
-                        final d = _devices[i];
+                      ...List.generate(devices.length, (i) {
+                        final d = devices[i];
                         return Positioned.fill(
                           child: Align(
                             alignment: Alignment(
@@ -150,8 +131,6 @@ class _DeviceHubScreenState extends State<DeviceHubScreen>
                           ),
                         );
                       }),
-
-                      // ── Evidence board (corkboard, right side) ─────────
                       Positioned(
                         right: 16,
                         top: 60,
@@ -203,8 +182,19 @@ class _TableGrainPainter extends CustomPainter {
 
 // ── Top bar ───────────────────────────────────────────────────────────────────
 class _HubTopBar extends StatelessWidget {
+  const _HubTopBar({this.gameState});
+  final GameState? gameState;
+
   @override
   Widget build(BuildContext context) {
+    // Determine current chapter from real flags
+    var ch = 1;
+    if (gameState != null) {
+      for (var i = 10; i >= 1; i--) {
+        if (gameState!.flags.contains('ch${i}_started')) { ch = i; break; }
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
@@ -218,7 +208,6 @@ class _HubTopBar extends StatelessWidget {
             )),
           ]),
           const Spacer(),
-          // Chapter indicator
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -226,7 +215,7 @@ class _HubTopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.border),
             ),
-            child: Text('Chapter 4', style: GoogleFonts.sora(
+            child: Text('Chapter $ch', style: GoogleFonts.sora(
               fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w500,
             )),
           ),

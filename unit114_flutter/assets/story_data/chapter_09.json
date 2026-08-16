@@ -1,0 +1,72 @@
+[
+  {
+    "node_id": "ch9_trace_puzzle",
+    "type": "puzzle",
+    "device": "phone",
+    "app": "messages",
+    "chapter": 9,
+    "content": "A call-log number buried in the locked folder's metadata matches the burner that's been texting 'as Jess' since the start. Cross-referenced against the diner voice memo (Ray 'counting the drawer' — prepaid cards sold at the counter), it confirms: the burner was bought at Fenn's Diner.",
+    "unlock_condition": {
+      "requires_flags": ["ch8_complete", "unlocked_reid_folder", "heard_stakeout_memo"]
+    },
+    "on_view_effects": {
+      "set_flags": ["ch9_started", "burner_traced"],
+      "unlock_nodes": ["ch9_burner_msg_01"],
+      "pin_to_board": {
+        "label": "Burner number = bought at Fenn's Diner",
+        "connects_to": ["ch1_jess_thread_msg_01"]
+      }
+    }
+  },
+  {
+    "node_id": "ch9_burner_msg_01",
+    "type": "message",
+    "device": "phone",
+    "app": "messages",
+    "thread_id": "burner",
+    "sender": "unknown",
+    "content": "I'm sorry. I know this isn't what you were expecting.",
+    "unlock_condition": {
+      "requires_flags": ["burner_traced"]
+    },
+    "on_view_effects": {
+      "set_flags": ["opened_burner_thread"],
+      "unlock_nodes": ["ch9_burner_msg_02"]
+    }
+  },
+  {
+    "node_id": "ch9_burner_msg_02",
+    "type": "message",
+    "device": "phone",
+    "app": "messages",
+    "thread_id": "burner",
+    "sender": "unknown",
+    "content": "You already know. You've known since the diner, probably. I just needed you to keep going before you said it out loud. It's been me holding Jess's phone. Not to hurt her — to buy time, to know if you'd finish this or get scared and stop. You didn't stop.",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch9_burner_msg_01"]
+    },
+    "on_view_effects": {
+      "set_flags": ["knows_its_danny"],
+      "unlock_nodes": ["ch9_burner_msg_03"]
+    }
+  },
+  {
+    "node_id": "ch9_burner_msg_03",
+    "type": "message",
+    "device": "phone",
+    "app": "messages",
+    "thread_id": "burner",
+    "sender": "unknown",
+    "content": "Jess is safe. Hiding, same as I've been for twenty years, except she chose it. Ask Ellen Grant what she saw at the canal. Not what happened. What she saw. There's a difference, and it's the whole case.",
+    "unlock_condition": {
+      "requires_nodes_viewed": ["ch9_burner_msg_02"]
+    },
+    "on_view_effects": {
+      "set_flags": ["got_ellen_tip", "ch9_complete"],
+      "pin_to_board": {
+        "label": "Danny's tip: 'Ask Ellen Grant what she SAW at the canal'",
+        "connects_to": ["ch8_board_reorg"]
+      }
+    }
+  }
+]

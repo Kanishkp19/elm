@@ -8,13 +8,17 @@ import '../theme/app_colors.dart';
 // Player selects evidence to include in final case file.
 // Grouped by implicated party. Running "case strength" indicator.
 // Submit is irreversible.
-class EndgameCurationScreen extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/ending_resolver.dart';
+import '../core/state/game_controller.dart';
+
+class EndgameCurationScreen extends ConsumerStatefulWidget {
   const EndgameCurationScreen({super.key});
   @override
-  State<EndgameCurationScreen> createState() => _EndgameCurationScreenState();
+  ConsumerState<EndgameCurationScreen> createState() => _EndgameCurationScreenState();
 }
 
-class _EndgameCurationScreenState extends State<EndgameCurationScreen> {
+class _EndgameCurationScreenState extends ConsumerState<EndgameCurationScreen> {
   final Set<String> _included = {};
   bool _submitted = false;
   bool _showSubmitConfirm = false;
@@ -128,8 +132,9 @@ class _EndgameCurationScreenState extends State<EndgameCurationScreen> {
             _SubmitConfirmOverlay(
               onCancel: () => setState(() => _showSubmitConfirm = false),
               onConfirm: () {
-                // TODO(backend): lock selections, proceed to confrontation dialogue
-                context.push('/endgame/epilogue');
+                final ending = EndingResolver.resolve(_included);
+                ref.read(gameControllerProvider.notifier).viewNode('ch10_curation');
+                context.go('/endgame/epilogue/$ending');
               },
             ),
         ],

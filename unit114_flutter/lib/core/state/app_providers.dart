@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -14,6 +15,9 @@ part 'app_providers.g.dart';
 /// Tests override this with a temp-directory instance.
 @Riverpod(keepAlive: true)
 Future<Isar> isar(Ref ref) async {
+  if (kIsWeb) {
+    return Isar.open([GameSaveSchema], directory: '');
+  }
   final dir = await getApplicationDocumentsDirectory();
   return Isar.open([GameSaveSchema], directory: dir.path);
 }

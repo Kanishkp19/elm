@@ -8,19 +8,19 @@ import '../widgets/shared_widgets.dart';
 // ── Notebook Page Viewer ───────────────────────────────────────────────────────
 // Warm paper pages with handwritten shorthand. Swipe to turn pages.
 // Pre-decode: raw shorthand illegible. Post-decode: resolved text visible.
-class NotebookViewerScreen extends StatefulWidget {
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/state/game_controller.dart';
+
+class NotebookViewerScreen extends ConsumerStatefulWidget {
   const NotebookViewerScreen({super.key});
   @override
-  State<NotebookViewerScreen> createState() => _NotebookViewerScreenState();
+  ConsumerState<NotebookViewerScreen> createState() => _NotebookViewerScreenState();
 }
 
-class _NotebookViewerScreenState extends State<NotebookViewerScreen>
+class _NotebookViewerScreenState extends ConsumerState<NotebookViewerScreen>
     with SingleTickerProviderStateMixin {
   int _pageIndex = 0;
   bool _showDecodeOverlay = false;
-
-  // TODO(backend): load decode state from story engine
-  bool _isDecoded = false;
 
   static const _pages = [
     _NotebookPage(
@@ -111,6 +111,10 @@ class _NotebookViewerScreenState extends State<NotebookViewerScreen>
 
   @override
   Widget build(BuildContext context) {
+    final pageNum = _pageIndex + 1;
+    final isDecoded = ref.watch(hasFlagProvider('decoded_page$pageNum')) ||
+        ref.watch(hasFlagProvider('decoded_notebook_complete'));
+
     return Scaffold(
       backgroundColor: AppColors.paperWarm,
       body: Column(
@@ -119,16 +123,16 @@ class _NotebookViewerScreenState extends State<NotebookViewerScreen>
           _NotebookTopBar(
             pageIndex: _pageIndex,
             pageCount: _pages.length,
-            isDecoded: _isDecoded,
+            isDecoded: isDecoded,
             onBack: () => context.pop(),
-            onDecode: _isDecoded ? null : () => context.push('/notebook/decode'),
+            onDecode: isDecoded ? null : () => context.push('/notebook/decode'),
           ),
 
           // Page viewer
           Expanded(
             child: _PageView(
               page: _pages[_pageIndex],
-              isDecoded: _isDecoded,
+              isDecoded: isDecoded,
               onSwipeLeft: _pageIndex < _pages.length - 1
                   ? () => setState(() => _pageIndex++)
                   : null,
